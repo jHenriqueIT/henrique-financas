@@ -1,0 +1,400 @@
+/* Phosphor Icons subset — MIT License. Fontes locais para uso offline. */
+
+@font-face {
+  font-family: "Phosphor";
+  src: url("./fonts/Phosphor.woff2") format("woff2");
+  font-weight: normal;
+  font-style: normal;
+  font-display: block;
+}
+
+.ph {
+  /* use !important to prevent issues with browser extensions that change fonts */
+  font-family: "Phosphor" !important;
+  speak: never;
+  font-style: normal;
+  font-weight: normal;
+  font-variant: normal;
+  text-transform: none;
+  line-height: 1;
+
+  /* Enable Ligatures ================ */
+  letter-spacing: 0;
+  -webkit-font-feature-settings: "liga";
+  -moz-font-feature-settings: "liga=1";
+  -moz-font-feature-settings: "liga";
+  -ms-font-feature-settings: "liga" 1;
+  font-feature-settings: "liga";
+  -webkit-font-variant-ligatures: discretionary-ligatures;
+  font-variant-ligatures: discretionary-ligatures;
+
+  /* Better Font Rendering =========== */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.ph.ph-android-logo:before {
+  content: "\e008";
+}
+
+.ph.ph-arrow-counter-clockwise:before {
+  content: "\e038";
+}
+
+.ph.ph-arrows-clockwise:before {
+  content: "\e094";
+}
+
+.ph.ph-arrows-left-right:before {
+  content: "\e0a0";
+}
+
+.ph.ph-backspace:before {
+  content: "\e0ae";
+}
+
+.ph.ph-chart-pie-slice:before {
+  content: "\e15a";
+}
+
+.ph.ph-check-circle:before {
+  content: "\e184";
+}
+
+.ph.ph-contactless-payment:before {
+  content: "\ed42";
+}
+
+.ph.ph-copy:before {
+  content: "\e1ca";
+}
+
+.ph.ph-download-simple:before {
+  content: "\e20c";
+}
+
+.ph.ph-export:before {
+  content: "\eaf0";
+}
+
+.ph.ph-eye:before {
+  content: "\e220";
+}
+
+.ph.ph-eye-slash:before {
+  content: "\e224";
+}
+
+.ph.ph-file-arrow-down:before {
+  content: "\e232";
+}
+
+.ph.ph-file-arrow-up:before {
+  content: "\e61e";
+}
+
+.ph.ph-gear:before {
+  content: "\e270";
+}
+
+.ph.ph-house:before {
+  content: "\e2c2";
+}
+
+.ph.ph-lightning:before {
+  content: "\e2de";
+}
+
+.ph.ph-pencil-simple:before {
+  content: "\e3b4";
+}
+
+.ph.ph-plus:before {
+  content: "\e3d4";
+}
+
+.ph.ph-share-network:before {
+  content: "\e408";
+}
+
+.ph.ph-trash:before {
+  content: "\e4a6";
+}
+
+.ph.ph-upload-simple:before {
+  content: "\e4c0";
+}
+
+.ph.ph-wallet:before {
+  content: "\e68a";
+}
+
+.ph.ph-x:before {
+  content: "\e4f6";
+}
+
+@font-face {
+  font-family: "Phosphor-Fill";
+  src: url("./fonts/Phosphor-Fill.woff2") format("woff2");
+  font-weight: normal;
+  font-style: normal;
+  font-display: block;
+}
+
+.ph-fill {
+  /* use !important to prevent issues with browser extensions that change fonts */
+  font-family: "Phosphor-Fill" !important;
+  speak: never;
+  font-style: normal;
+  font-weight: normal;
+  font-variant: normal;
+  text-transform: none;
+  line-height: 1;
+
+  /* Enable Ligatures ================ */
+  letter-spacing: 0;
+  -webkit-font-feature-settings: "liga";
+  -moz-font-feature-settings: "liga=1";
+  -moz-font-feature-settings: "liga";
+  -ms-font-feature-settings: "liga" 1;
+  font-feature-settings: "liga";
+  -webkit-font-variant-ligatures: discretionary-ligatures;
+  font-variant-ligatures: discretionary-ligatures;
+
+  /* Better Font Rendering =========== */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.ph-fill.ph-android-logo:before {
+  content: "\e008";
+}
+
+.ph-fill.ph-arrow-counter-clockwise:before {
+  content: "\e038";
+}
+
+.ph-fill.ph-arrows-clockwise:before {
+  content: "\e094";
+}
+
+.ph-fill.ph-arrows-left-right:before {
+  content: "\e0a0";
+}
+
+.ph-fill.ph-backspace:before {
+  content: "\e0ae";
+}
+
+.ph-fill.ph-chart-pie-slice:before {
+  content: "\e15a";
+}
+
+.ph-fill.ph-check-circle:before {
+  content: "\e184";
+}
+
+.ph-fill.ph-contactless-payment:before {
+  content: "\ed42";
+}
+
+.ph-fill.ph-copy:before {
+  content: "\e1ca";
+}
+
+.ph-fill.ph-download-simple:before {
+  content: "\e20c";
+}
+
+.ph-fill.ph-export:before {
+  content: "\eaf0";
+}
+
+.ph-fill.ph-eye:before {
+  content: "\e220";
+}
+
+.ph-fill.ph-eye-slash:before {
+  content: "\e224";
+}
+
+.ph-fill.ph-file-arrow-down:before {
+  content: "\e232";
+}
+
+.ph-fill.ph-file-arrow-up:before {
+  content: "\e61e";
+}
+
+.ph-fill.ph-gear:before {
+  content: "\e270";
+}
+
+.ph-fill.ph-house:before {
+  content: "\e2c2";
+}
+
+.ph-fill.ph-lightning:before {
+  content: "\e2de";
+}
+
+.ph-fill.ph-pencil-simple:before {
+  content: "\e3b4";
+}
+
+.ph-fill.ph-plus:before {
+  content: "\e3d4";
+}
+
+.ph-fill.ph-share-network:before {
+  content: "\e408";
+}
+
+.ph-fill.ph-trash:before {
+  content: "\e4a6";
+}
+
+.ph-fill.ph-upload-simple:before {
+  content: "\e4c0";
+}
+
+.ph-fill.ph-wallet:before {
+  content: "\e68a";
+}
+
+.ph-fill.ph-x:before {
+  content: "\e4f6";
+}
+
+@font-face {
+  font-family: "Phosphor-Bold";
+  src: url("./fonts/Phosphor-Bold.woff2") format("woff2");
+  font-weight: normal;
+  font-style: normal;
+  font-display: block;
+}
+
+.ph-bold {
+  /* use !important to prevent issues with browser extensions that change fonts */
+  font-family: "Phosphor-Bold" !important;
+  speak: never;
+  font-style: normal;
+  font-weight: normal;
+  font-variant: normal;
+  text-transform: none;
+  line-height: 1;
+
+  /* Enable Ligatures ================ */
+  letter-spacing: 0;
+  -webkit-font-feature-settings: "liga";
+  -moz-font-feature-settings: "liga=1";
+  -moz-font-feature-settings: "liga";
+  -ms-font-feature-settings: "liga" 1;
+  font-feature-settings: "liga";
+  -webkit-font-variant-ligatures: discretionary-ligatures;
+  font-variant-ligatures: discretionary-ligatures;
+
+  /* Better Font Rendering =========== */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.ph-bold.ph-android-logo:before {
+  content: "\e008";
+}
+
+.ph-bold.ph-arrow-counter-clockwise:before {
+  content: "\e038";
+}
+
+.ph-bold.ph-arrows-clockwise:before {
+  content: "\e094";
+}
+
+.ph-bold.ph-arrows-left-right:before {
+  content: "\e0a0";
+}
+
+.ph-bold.ph-backspace:before {
+  content: "\e0ae";
+}
+
+.ph-bold.ph-chart-pie-slice:before {
+  content: "\e15a";
+}
+
+.ph-bold.ph-check-circle:before {
+  content: "\e184";
+}
+
+.ph-bold.ph-contactless-payment:before {
+  content: "\ed42";
+}
+
+.ph-bold.ph-copy:before {
+  content: "\e1ca";
+}
+
+.ph-bold.ph-download-simple:before {
+  content: "\e20c";
+}
+
+.ph-bold.ph-export:before {
+  content: "\eaf0";
+}
+
+.ph-bold.ph-eye:before {
+  content: "\e220";
+}
+
+.ph-bold.ph-eye-slash:before {
+  content: "\e224";
+}
+
+.ph-bold.ph-file-arrow-down:before {
+  content: "\e232";
+}
+
+.ph-bold.ph-file-arrow-up:before {
+  content: "\e61e";
+}
+
+.ph-bold.ph-gear:before {
+  content: "\e270";
+}
+
+.ph-bold.ph-house:before {
+  content: "\e2c2";
+}
+
+.ph-bold.ph-lightning:before {
+  content: "\e2de";
+}
+
+.ph-bold.ph-pencil-simple:before {
+  content: "\e3b4";
+}
+
+.ph-bold.ph-plus:before {
+  content: "\e3d4";
+}
+
+.ph-bold.ph-share-network:before {
+  content: "\e408";
+}
+
+.ph-bold.ph-trash:before {
+  content: "\e4a6";
+}
+
+.ph-bold.ph-upload-simple:before {
+  content: "\e4c0";
+}
+
+.ph-bold.ph-wallet:before {
+  content: "\e68a";
+}
+
+.ph-bold.ph-x:before {
+  content: "\e4f6";
+}
