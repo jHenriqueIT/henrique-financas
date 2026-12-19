@@ -1,0 +1,2550 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+
+  <!-- Android / PWA -->
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="application-name" content="Henrique Finanças" />
+  <meta name="description" content="Controle pessoal de contas, cartões, orçamento e metas em EUR, BRL e AUD." />
+  <meta name="theme-color" content="#040911" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+
+  <title>Henrique Finanças — Gerenciamento Profissional</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+  <!-- CSS e ícones locais (sem depender de CDN); dados sincronizam online na conta. -->
+  <link rel="stylesheet" href="assets/fonts.css" />
+  <link rel="stylesheet" href="assets/app.css" />
+  <link rel="stylesheet" href="assets/phosphor.css" />
+
+  <style>
+    :root {
+      --sat: env(safe-area-inset-top, 14px);
+      --sab: env(safe-area-inset-bottom, 16px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button, a, input, select, textarea, label { touch-action: manipulation; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #040911;
+      color: #f8fafc;
+      font-family: Inter, Roboto, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      /* Rolagem natural da página inteira (para cima e para baixo).
+         Nada de overflow hidden em html/body: isso travava a rolagem
+         no WebView do Android. */
+      overflow: visible;
+      overscroll-behavior-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
+    html { height: auto; }
+    body { height: auto; position: relative; }
+
+    body {
+      min-height: 100dvh;
+      background: radial-gradient(circle at 50% 0%, #0a1929 0%, #040911 75%);
+      padding-top: 12px;
+      padding-bottom: calc(118px + var(--sab));
+    }
+
+    /* Fundo decorativo sem interceptar toques */
+    .ambient-glow {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .ambient-orb-1 {
+      position: absolute;
+      top: -12%;
+      left: -20%;
+      width: 140%;
+      height: 45%;
+      background: radial-gradient(ellipse at center, rgba(14, 165, 233, 0.18) 0%, transparent 70%);
+      filter: blur(40px);
+    }
+
+    .ambient-orb-2 {
+      position: absolute;
+      bottom: 8%;
+      right: -20%;
+      width: 120%;
+      height: 40%;
+      background: radial-gradient(ellipse at center, rgba(6, 182, 212, 0.12) 0%, transparent 70%);
+      filter: blur(45px);
+    }
+
+    .app-container {
+      position: relative;
+      z-index: 10;
+      max-width: 480px;
+      margin: 0 auto;
+      padding-left: 16px;
+      padding-right: 16px;
+    }
+
+    /* Geometria Chanfrada (Chamfered Corners) */
+    .chamfer-card-wrap {
+      padding: 1px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.55) 0%, rgba(255, 255, 255, 0.08) 50%, rgba(14, 165, 233, 0.45) 100%);
+      clip-path: polygon(20px 0%, 100% 0%, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0% 100%, 0% 20px);
+      border-radius: 14px;
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.65);
+    }
+
+    .chamfer-card-inner {
+      background: linear-gradient(155deg, rgba(14, 26, 44, 0.88) 0%, rgba(7, 13, 24, 0.94) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      clip-path: polygon(20px 0%, 100% 0%, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0% 100%, 0% 20px);
+      border-radius: 14px;
+    }
+
+    .chamfer-btn-primary {
+      background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%);
+      color: #031322;
+      font-weight: 700;
+      clip-path: polygon(12px 0%, 100% 0%, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0% 100%, 0% 12px);
+      border-radius: 10px;
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+
+    .chamfer-btn-primary:active {
+      transform: scale(0.97);
+      filter: brightness(1.08);
+    }
+
+    .chamfer-btn-secondary {
+      background: rgba(15, 28, 48, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #e0f2fe;
+      font-weight: 600;
+      clip-path: polygon(12px 0%, 100% 0%, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0% 100%, 0% 12px);
+      border-radius: 10px;
+      transition: transform 0.14s ease, background-color 0.14s ease;
+    }
+
+    .chamfer-btn-secondary:active {
+      transform: scale(0.97);
+      background: rgba(56, 189, 248, 0.16);
+    }
+
+    /* Painéis Glassmorphism */
+    .glass-card {
+      background: linear-gradient(160deg, rgba(15, 27, 46, 0.78) 0%, rgba(8, 15, 27, 0.88) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .glass-input {
+      background: rgba(7, 14, 26, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      color: #f8fafc;
+    }
+
+    .glass-input:focus {
+      outline: none;
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+    }
+
+    /* Controle de Abas Garantido */
+    .tab-view {
+      display: none;
+    }
+
+    .tab-view.active {
+      display: block;
+      animation: tabFadeIn 0.2s ease-out;
+    }
+
+    @keyframes tabFadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Modais: Zero bloqueio quando fechados */
+    .modal-backdrop {
+      display: none;
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 900;
+      background: rgba(2, 6, 14, 0.82);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+      padding-bottom: max(16px, var(--sab));
+    }
+
+    @media (min-width: 640px) {
+      .modal-backdrop {
+        align-items: center;
+      }
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      pointer-events: auto;
+    }
+
+    /* Barra de Navegação Inferior */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      background: rgba(6, 12, 22, 0.92);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-top: 1px solid rgba(56, 189, 248, 0.22);
+      padding-bottom: max(8px, var(--sab));
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    html { color-scheme: dark; scrollbar-width: thin; scrollbar-color: #38bdf8 #071426; }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: rgba(7, 20, 38, 0.6); }
+    ::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.65); border-radius: 99px; }
+    .modal-backdrop > div::-webkit-scrollbar { width: 6px; }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; }
+    select { min-width: 0; }
+    select option { background: #071426; color: #f8fafc; }
+    input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+    input::-webkit-outer-spin-button,
+    input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    :focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
+
+    .modal-backdrop > div {
+      max-height: calc(100dvh - 24px - var(--sab));
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+    }
+    #confirmModal { z-index: 1000; }
+    #appToast {
+      max-width: calc(100vw - 32px);
+      text-align: center;
+      pointer-events: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Fundo Decorativo -->
+  <div class="ambient-glow" aria-hidden="true">
+    <div class="ambient-orb-1"></div>
+    <div class="ambient-orb-2"></div>
+  </div>
+
+  <div class="app-container">
+
+    <!-- CABEÇALHO -->
+    <header class="flex items-center justify-between py-3 mb-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 bg-gradient-to-br from-sky-400/25 to-cyan-600/15 border border-sky-400/45 flex items-center justify-center font-extrabold text-sky-400 text-sm tracking-tighter"
+             style="clip-path: polygon(8px 0%, 100% 0%, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0% 100%, 0% 8px); border-radius: 10px;">
+          HF
+        </div>
+        <div>
+          <h1 class="text-base font-extrabold tracking-tight text-white leading-none">Henrique</h1>
+          <p class="text-[11px] font-medium text-sky-400 mt-0.5">Finanças</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- Seletor de Moeda EUR / BRL / AUD -->
+        <button type="button" data-action="cycle-currency" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full glass-card border border-sky-400/40 text-xs font-semibold text-white active:scale-95 transition">
+          <span id="currFlag">🇪🇺</span>
+          <span id="currCode" class="font-mono text-sky-300">EUR €</span>
+          <i class="ph ph-arrows-left-right text-slate-400 text-xs"></i>
+        </button>
+
+        <!-- Instalar / informações do Android -->
+        <button type="button" data-action="open-install" aria-label="Instalar no Android" class="w-9 h-9 rounded-full glass-card flex items-center justify-center text-sky-400 active:scale-95 transition">
+          <i class="ph ph-android-logo text-lg"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- =================================================================== -->
+    <!-- ABA 1: INÍCIO (HOME)                                                -->
+    <!-- =================================================================== -->
+    <main id="view-home" class="tab-view active space-y-4">
+
+      <!-- Card Principal Chanfrado de Patrimônio -->
+      <section class="chamfer-card-wrap">
+        <div class="chamfer-card-inner p-5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Patrimônio Líquido</span>
+            <button type="button" data-action="toggle-privacy" aria-label="Ocultar ou mostrar saldo" class="p-1.5 rounded-lg bg-white/5 text-slate-300 hover:text-sky-400 transition">
+              <i id="privacyIcon" class="ph ph-eye text-lg"></i>
+            </button>
+          </div>
+
+          <div class="mt-2">
+            <p id="mainBalanceDisplay" class="text-3xl font-extrabold text-white font-mono tracking-tight">€ 0,00</p>
+            <p id="convertedBalanceDisplay" class="text-xs font-mono text-sky-300/90 mt-1">≈ R$ 0,00  •  A$ 0,00</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 mt-4 pt-3.5 border-t border-white/10">
+            <div>
+              <span class="text-[11px] text-slate-400 flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Entradas do mês
+              </span>
+              <p id="homeIncomeDisplay" class="text-sm font-bold text-emerald-400 font-mono mt-0.5">€ 0,00</p>
+            </div>
+            <div>
+              <span class="text-[11px] text-slate-400 flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span> Saídas do mês
+              </span>
+              <p id="homeExpenseDisplay" class="text-sm font-bold text-rose-400 font-mono mt-0.5">€ 0,00</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Botões de Ação Principais -->
+      <section class="grid grid-cols-2 gap-3">
+        <button type="button" data-action="open-tx-modal" class="chamfer-btn-primary py-3.5 px-4 text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-sky-500/20">
+          <i class="ph-bold ph-plus text-base"></i> Nova Transação
+        </button>
+        <button type="button" data-action="open-quick" class="chamfer-btn-secondary py-3.5 px-4 text-xs flex items-center justify-center gap-1.5">
+          <i class="ph-fill ph-lightning text-amber-400 text-base"></i> Compra Rápida
+        </button>
+      </section>
+
+      <!-- Transações Recentes -->
+      <section class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-white">Transações Recentes</h2>
+          <span id="txCounterBadge" class="text-[11px] font-mono text-slate-400">0 itens</span>
+        </div>
+        <div id="recentTransactionsList" class="space-y-2.5"></div>
+      </section>
+    </main>
+
+    <!-- =================================================================== -->
+    <!-- ABA 2: CARTEIRA (WALLET)                                            -->
+    <!-- =================================================================== -->
+    <main id="view-wallet" class="tab-view space-y-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-white">Minha <span class="text-sky-400">Carteira</span></h2>
+          <p class="text-xs text-slate-400">Contas correntes, débito e faturas de crédito</p>
+        </div>
+        <button type="button" data-action="open-modal" data-modal="addCardModal" class="chamfer-btn-primary px-3.5 py-2 text-xs flex items-center gap-1">
+          <i class="ph-bold ph-plus"></i> Adicionar
+        </button>
+      </div>
+
+      <div id="exampleHint"></div>
+
+      <!-- Contas & Cartões de Débito -->
+      <section class="space-y-2.5">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Contas & Débito</h3>
+        <div id="debitAccountsList" class="space-y-3"></div>
+      </section>
+
+      <!-- Faturas de Crédito -->
+      <section class="space-y-2.5">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-amber-300/90">Faturas de Crédito</h3>
+        <div id="creditCardsList" class="space-y-3"></div>
+      </section>
+    </main>
+
+    <!-- =================================================================== -->
+    <!-- ABA 3: ORÇAMENTO (BUDGET)                                           -->
+    <!-- =================================================================== -->
+    <main id="view-budget" class="tab-view space-y-5">
+
+      <!-- Resumo Mensal Compacto (Donut + Entradas vs Saídas) -->
+      <section class="glass-card rounded-2xl p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-bold text-white">Resumo <span class="text-sky-400">Mensal</span></h2>
+          <span id="monthlyBalanceBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">+€ 0,00</span>
+        </div>
+
+        <div class="flex items-center gap-4">
+          <div class="relative w-24 h-24 shrink-0 flex items-center justify-center">
+            <svg id="budgetDonutSvg" viewBox="0 0 100 100" class="w-24 h-24 -rotate-90"></svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+              <span class="text-[9px] uppercase text-slate-400">Gastos</span>
+              <span id="donutCenterExpense" class="text-[11px] font-extrabold font-mono text-white">€ 0</span>
+            </div>
+          </div>
+
+          <div class="flex-1 space-y-2 min-w-0">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-400">Entradas</span>
+              <span id="summaryIncomeVal" class="font-mono font-bold text-emerald-400">€ 0,00</span>
+            </div>
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-400">Saídas</span>
+              <span id="summaryExpenseVal" class="font-mono font-bold text-rose-400">€ 0,00</span>
+            </div>
+            <div id="donutCategoryLegend" class="flex flex-wrap gap-1.5 pt-1 border-t border-white/10"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Orçamento por Categoria -->
+      <section class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">Limites por Categoria</h3>
+          <span class="text-[11px] text-slate-400">Toque para editar</span>
+        </div>
+        <div id="categoryBudgetsList" class="space-y-2.5"></div>
+      </section>
+
+      <!-- Metas de Economia -->
+      <section class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-bold text-white">Metas de <span class="text-emerald-400">Economia</span></h3>
+            <p class="text-[11px] text-slate-400">Objetivos e reservas financeiras</p>
+          </div>
+          <button type="button" data-action="open-new-goal" class="chamfer-btn-primary px-3 py-1.5 text-xs flex items-center gap-1">
+            <i class="ph-bold ph-plus"></i> Nova Meta
+          </button>
+        </div>
+        <div id="savingsGoalsList" class="space-y-3"></div>
+      </section>
+    </main>
+
+    <!-- =================================================================== -->
+    <!-- ABA 4: AJUSTES (SETTINGS)                                           -->
+    <!-- =================================================================== -->
+    <main id="view-settings" class="tab-view space-y-4">
+      <div>
+        <h2 class="text-lg font-bold text-white">Ajustes do <span class="text-sky-400">Henrique Finanças</span></h2>
+        <p class="text-xs text-slate-400">Sincronização online, atualização, câmbio e backup</p>
+      </div>
+
+      <!-- Câmbio EUR / BRL / AUD -->
+      <section class="glass-card rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold text-white">Cotação Base (1 EUR €)</span>
+          <button type="button" data-action="fetch-live-rates" class="px-3 py-1.5 rounded-xl bg-sky-500/20 border border-sky-400/40 text-sky-300 text-[11px] font-bold flex items-center gap-1.5 active:scale-95 transition">
+            <i id="liveRateSpinner" class="ph-bold ph-arrows-clockwise"></i> Atualizar Câmbio ao Vivo
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="text-[11px] text-slate-400 block mb-1">🇧🇷 Real (BRL R$)</label>
+            <input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" step="0.0001" min="0.01" id="inputRateBrl" value="6.15" class="glass-input w-full rounded-xl px-3 py-2 text-sm font-mono font-bold" />
+          </div>
+          <div>
+            <label class="text-[11px] text-slate-400 block mb-1">🇦🇺 Dólar Austrália (AUD A$)</label>
+            <input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" step="0.0001" min="0.01" id="inputRateAud" value="1.65" class="glass-input w-full rounded-xl px-3 py-2 text-sm font-mono font-bold" />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-1">
+          <span id="rateStatusText" class="text-[10px] font-mono text-slate-400">1 € = 6.15 R$ | 1.65 A$</span>
+          <button type="button" data-action="save-rates" class="chamfer-btn-primary px-4 py-2 text-xs">Salvar</button>
+        </div>
+      </section>
+
+      <!-- Iniciar em Compra Rápida -->
+      <section class="glass-card rounded-2xl p-4 flex items-center justify-between">
+        <div>
+          <p class="text-sm font-semibold text-white">Iniciar em Compra Rápida</p>
+          <p class="text-xs text-slate-400 mt-0.5">Abre direto no teclado numérico ao iniciar</p>
+        </div>
+        <input type="checkbox" id="toggleAutoQuick" class="w-5 h-5 accent-sky-400 rounded cursor-pointer" />
+      </section>
+
+      <!-- Atalho Android / Compra Rápida -->
+      <section class="glass-card rounded-2xl p-4 space-y-2">
+        <p class="text-sm font-semibold text-sky-300 flex items-center gap-1.5">
+          <i class="ph-fill ph-contactless-payment"></i> Atalho Android
+        </p>
+        <p class="text-xs text-slate-300 leading-relaxed">
+          Segure o ícone do <strong>Henrique Finanças</strong> na tela inicial e toque em <strong>Compra Rápida</strong>.
+          Também dá para abrir o lançamento já preenchido com este link:
+        </p>
+        <div class="flex items-center gap-2 bg-slate-950/90 border border-sky-400/30 rounded-xl p-2.5">
+          <code class="text-[11px] font-mono text-sky-300 truncate flex-1">henriquefinancas://quick?amount=25,50&amp;cat=Alimenta%C3%A7%C3%A3o</code>
+          <button type="button" data-action="copy-shortcut-url" class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 text-sky-300 text-xs font-bold active:scale-95 transition">Copiar</button>
+        </div>
+        <p class="text-[11px] text-slate-400 leading-relaxed">
+          O Google Wallet não envia automaticamente cada pagamento para apps de terceiros; por isso o atalho abre a Compra Rápida para confirmar em poucos segundos.
+        </p>
+      </section>
+
+      <!-- Sincronização -->
+      <section class="glass-card rounded-2xl p-4 space-y-2.5">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Sincronização</p>
+        <p id="syncStatusText" class="text-sm font-semibold text-sky-300">☁️ Sincronização</p>
+        <p class="text-xs text-slate-400 leading-relaxed">
+          Suas contas, cartões e lançamentos ficam salvos na sua conta e
+          aparecem nos outros aparelhos ao entrar com o mesmo e-mail.
+          Sem internet, as alterações ficam guardadas e são enviadas
+          quando a conexão voltar.
+        </p>
+        <button type="button" data-action="sync-now" class="w-full py-2.5 rounded-xl bg-sky-500/20 border border-sky-400/40 text-xs font-bold text-sky-200 flex items-center justify-center gap-2 active:scale-95 transition">
+          <i class="ph-bold ph-arrows-clockwise"></i> Sincronizar agora
+        </button>
+      </section>
+
+      <!-- Atualização do app -->
+      <section class="glass-card rounded-2xl p-4 space-y-2.5">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Atualização</p>
+        <p class="text-xs text-slate-400 leading-relaxed">
+          Versão atual: <strong id="appVersionText" class="text-sky-300">web 1.2</strong> (atualiza sozinha ao reabrir).
+          Quando houver versão nova, ela instala <strong>por cima</strong>,
+          sem excluir o app e sem perder dados nem login — é só confirmar.
+        </p>
+        <button type="button" data-action="check-update" class="w-full py-2.5 rounded-xl bg-sky-500/20 border border-sky-400/40 text-xs font-bold text-sky-200 flex items-center justify-center gap-2 active:scale-95 transition">
+          <i class="ph-bold ph-cloud-arrow-down"></i> Verificar atualização
+        </button>
+      </section>
+
+      <!-- Começar do zero -->
+      <section class="glass-card rounded-2xl p-4 space-y-2.5">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Seus dados</p>
+        <p class="text-xs text-slate-400 leading-relaxed">
+          Apaga contas, cartões, lançamentos e metas de exemplo para você
+          colocar os seus. Seu login continua o mesmo.
+        </p>
+        <button type="button" data-action="clear-all-data" class="w-full py-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-xs font-bold text-rose-300 flex items-center justify-center gap-2 active:scale-95 transition">
+          <i class="ph ph-trash"></i> Apagar dados de exemplo / começar do zero
+        </button>
+      </section>
+
+      <!-- Backup Local -->
+      <section class="glass-card rounded-2xl p-4 space-y-2.5">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Backup</p>
+        <button type="button" data-action="download-backup" class="w-full py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-sky-300 flex items-center justify-center gap-2 active:scale-95 transition">
+          <i class="ph ph-file-arrow-down"></i> Exportar Backup JSON
+        </button>
+        <button type="button" data-action="import-backup-file" class="w-full py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-emerald-300 flex items-center justify-center gap-2 active:scale-95 transition">
+          <i class="ph ph-file-arrow-up"></i> Importar Arquivo JSON
+        </button>
+        <input type="file" id="backupFileInput" accept="application/json,.json" class="hidden" />
+        <button type="button" data-action="copy-backup" class="w-full py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-sky-300 flex items-center justify-center gap-2 active:scale-95 transition">
+          <i class="ph ph-copy"></i> Copiar Backup JSON
+        </button>
+        <button type="button" data-action="open-modal" data-modal="restoreBackupModal" class="w-full py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-emerald-300 flex items-center justify-center gap-2 active:scale-95 transition">
+          <i class="ph ph-upload-simple"></i> Restaurar Backup JSON
+        </button>
+        <button type="button" data-action="reset-defaults" class="w-full py-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-xs font-semibold text-rose-300 flex items-center justify-center gap-2 active:scale-95 transition">
+          <i class="ph ph-arrow-counter-clockwise"></i> Restaurar Dados Iniciais
+        </button>
+      </section>
+    </main>
+
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- BARRA DE NAVEGAÇÃO INFERIOR (4 ABAS)                                  -->
+  <!-- ===================================================================== -->
+  <nav class="bottom-nav">
+    <div class="max-w-[480px] mx-auto grid grid-cols-4 pt-2 pb-1">
+      <button type="button" data-action="switch-tab" data-tab="home" class="nav-tab-btn flex flex-col items-center gap-1 text-sky-400">
+        <i class="ph-fill ph-house text-xl"></i>
+        <span class="text-[11px] font-semibold">Início</span>
+      </button>
+      <button type="button" data-action="switch-tab" data-tab="wallet" class="nav-tab-btn flex flex-col items-center gap-1 text-slate-400">
+        <i class="ph ph-wallet text-xl"></i>
+        <span class="text-[11px] font-semibold">Carteira</span>
+      </button>
+      <button type="button" data-action="switch-tab" data-tab="budget" class="nav-tab-btn flex flex-col items-center gap-1 text-slate-400">
+        <i class="ph ph-chart-pie-slice text-xl"></i>
+        <span class="text-[11px] font-semibold">Orçamento</span>
+      </button>
+      <button type="button" data-action="switch-tab" data-tab="settings" class="nav-tab-btn flex flex-col items-center gap-1 text-slate-400">
+        <i class="ph ph-gear text-xl"></i>
+        <span class="text-[11px] font-semibold">Ajustes</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ===================================================================== -->
+  <!-- MODAIS                                                                -->
+  <!-- ===================================================================== -->
+
+  <!-- Modal: Nova Transação -->
+  <div id="txModal" class="modal-backdrop">
+    <div class="glass-card w-full max-w-md rounded-3xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="txModalTitle" class="text-base font-bold text-white">Nova Transação</h3>
+        <button type="button" data-action="close-modal" data-modal="txModal" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-slate-300">
+          <i class="ph-bold ph-x"></i>
+        </button>
+      </div>
+
+      <form id="formNewTx" class="space-y-3">
+        <input type="hidden" id="txIdField" value="" />
+        <input type="hidden" id="txTypeField" value="expense" />
+        <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-950/80 border border-white/10">
+          <button type="button" id="btnTypeExpense" data-action="set-tx-type" data-val="expense" class="py-2 rounded-lg text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40">Despesa</button>
+          <button type="button" id="btnTypeIncome" data-action="set-tx-type" data-val="income" class="py-2 rounded-lg text-xs font-semibold text-slate-400">Receita</button>
+        </div>
+
+        <div>
+          <label class="text-[11px] text-slate-400 block mb-1">Valor (<span class="curr-symbol">€</span>)</label>
+          <input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" step="0.01" min="0.01" id="txAmountField" required placeholder="0,00" class="glass-input w-full rounded-xl px-3.5 py-2.5 text-base font-mono font-bold" />
+        </div>
+
+        <div>
+          <label class="text-[11px] text-slate-400 block mb-1">Descrição</label>
+          <input type="text" id="txTitleField" required placeholder="Ex: Supermercado, Café, Salário..." class="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="text-[11px] text-slate-400 block mb-1">Categoria</label>
+            <select id="txCategoryField" class="glass-input w-full rounded-xl px-3 py-2.5 text-xs">
+              <option value="Alimentação">🍔 Alimentação</option>
+              <option value="Mercado">🛒 Mercado</option>
+              <option value="Transporte">🚗 Transporte</option>
+              <option value="Contas">🏠 Contas</option>
+              <option value="Lazer">🎬 Lazer</option>
+              <option value="Saúde">💊 Saúde</option>
+              <option value="Salário">💼 Salário</option>
+              <option value="Outros">✨ Outros</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-[11px] text-slate-400 block mb-1">Conta / Cartão</label>
+            <select id="txCardField" class="glass-input w-full rounded-xl px-3 py-2.5 text-xs"></select>
+          </div>
+        </div>
+
+        <button type="submit" id="txSubmitButton" class="w-full chamfer-btn-primary py-3 text-xs mt-2">Salvar Transação</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Compra Rápida (Teclado Numérico) -->
+  <div id="quickModal" class="modal-backdrop">
+    <div class="glass-card w-full max-w-md rounded-3xl p-5 space-y-3.5">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-1.5">
+          <i class="ph-fill ph-lightning text-amber-400 text-lg"></i>
+          <h3 class="text-base font-bold text-white">Compra Rápida</h3>
+        </div>
+        <button type="button" data-action="close-modal" data-modal="quickModal" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-slate-300">
+          <i class="ph-bold ph-x"></i>
+        </button>
+      </div>
+
+      <!-- Visor -->
+      <div class="bg-slate-950/90 border border-sky-400/30 rounded-2xl p-4 text-center">
+        <p class="text-[11px] text-slate-400">Valor do gasto</p>
+        <p class="text-3xl font-extrabold font-mono text-sky-400 mt-1">
+          <span class="curr-symbol">€</span> <span id="quickAmountDisplay">0,00</span>
+        </p>
+      </div>
+
+      <!-- Pílulas de Categoria -->
+      <div id="quickCategoryPills" class="flex gap-1.5 overflow-x-auto no-scrollbar py-0.5"></div>
+
+      <!-- Cartão e Nota -->
+      <div class="grid grid-cols-2 gap-2">
+        <select id="quickCardField" class="glass-input rounded-xl px-3 py-2 text-xs"></select>
+        <input type="text" id="quickNoteField" placeholder="Nota opcional..." class="glass-input rounded-xl px-3 py-2 text-xs" />
+      </div>
+
+      <!-- Teclado 1-mão -->
+      <div class="grid grid-cols-3 gap-2 font-mono">
+        <button type="button" data-action="numpad" data-val="1" class="py-3 rounded-xl bg-white/5 hover:bg-white/10 text-lg font-bold text-white active:scale-95">1</button>
+        <button type="button" data-action="numpad" data-val="2" class="py-3 rounded-xl bg-white/5 hover:bg-white/10 text-lg font-bold text-white active:scale-95">2</button>
+        <button type="button" data-action="numpad" data-val="3" class="py-3 rounded-xl bg-white/5 hover:bg-white/10 text-lg font-bold text-white active:scale-95">3</button>
+        <button type="button" data-action="numpad" data-val="4" class="py-3 rounded-xl bg-white/5 hover:bg-white/10 text-lg font-bold text-white active:scale-95">4</button>
+        <button type="button" data-action="numpad" data-val="5" class="py-3 rounded-xl bg-white/5 hover:bg-white/10 text-lg font-bold text-white active:scale-95">5</button>
+        <button type="button" data-action="numpad" data-val="6" class="py-3 rounded-xl bg-white/5 hover:bg-white/10 text-lg font-bold text-white active:scale-95">6</button>
+        <button type="button" data-action="numpad" data-val="7" class="py-3 rounded-xl bg-white/5 hover:bg-white/10 text-lg font-bold text-white active:scale-95">7</button>
+        <button type="button" data-action="numpad" data-val="8" class="py-3 rounded-xl bg-white/5 hover:bg-white/10 text-lg font-bold text-white active:scale-95">8</button>
+        <button type="button" data-action="numpad" data-val="9" class="py-3 rounded-xl bg-white/5 hover:bg-white/10 text-lg font-bold text-white active:scale-95">9</button>
+        <button type="button" data-action="numpad" data-val="C" class="py-3 rounded-xl bg-rose-500/15 text-xs font-bold text-rose-300 active:scale-95">Limpar</button>
+        <button type="button" data-action="numpad" data-val="0" class="py-3 rounded-xl bg-white/5 hover:bg-white/10 text-lg font-bold text-white active:scale-95">0</button>
+        <button type="button" data-action="numpad" data-val="DEL" class="py-3 rounded-xl bg-white/5 hover:bg-white/10 text-base text-slate-300 flex items-center justify-center active:scale-95">
+          <i class="ph-bold ph-backspace"></i>
+        </button>
+      </div>
+
+      <button type="button" data-action="confirm-quick" class="w-full chamfer-btn-primary py-3.5 text-xs">Confirmar Gasto</button>
+    </div>
+  </div>
+
+  <!-- Modal: Adicionar Conta ou Cartão -->
+  <div id="addCardModal" class="modal-backdrop">
+    <div class="glass-card w-full max-w-md rounded-3xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="cardModalTitle" class="text-base font-bold text-white">Nova Conta / Cartão</h3>
+        <button type="button" data-action="close-modal" data-modal="addCardModal" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-slate-300">
+          <i class="ph-bold ph-x"></i>
+        </button>
+      </div>
+
+      <form id="formAddCard" class="space-y-3">
+        <input type="hidden" id="cardIdField" value="" />
+        <div>
+          <label class="text-[11px] text-slate-400 block mb-1">Tipo</label>
+          <select id="cardTypeField" class="glass-input w-full rounded-xl px-3 py-2.5 text-xs">
+            <option value="Conta Corrente">Conta Corrente / Débito</option>
+            <option value="Carteira Digital">Carteira Digital (Revolut / Wise)</option>
+            <option value="Cartão Crédito">Cartão de Crédito</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div class="col-span-2">
+            <label class="text-[11px] text-slate-400 block mb-1">Nome</label>
+            <input type="text" id="cardNameField" required placeholder="Ex: Revolut, Nubank..." class="glass-input w-full rounded-xl px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label class="text-[11px] text-slate-400 block mb-1">Final (4 díg.)</label>
+            <input type="text" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}" id="cardDigitsField" required placeholder="4821" class="glass-input w-full rounded-xl px-3 py-2 text-xs font-mono" />
+          </div>
+        </div>
+
+        <div id="debitBalanceGroup">
+          <label class="text-[11px] text-slate-400 block mb-1">Saldo Inicial (<span class="curr-symbol">€</span>)</label>
+          <input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" step="0.01" id="cardBalanceField" value="0" class="glass-input w-full rounded-xl px-3 py-2 text-sm font-mono font-bold" />
+        </div>
+
+        <div id="creditLimitGroup" style="display:none;" class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-[11px] text-slate-400 block mb-1">Limite Total (<span class="curr-symbol">€</span>)</label>
+            <input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" step="0.01" id="cardLimitField" value="2000" class="glass-input w-full rounded-xl px-3 py-2 text-sm font-mono font-bold" />
+          </div>
+          <div>
+            <label class="text-[11px] text-slate-400 block mb-1">Fatura Atual (<span class="curr-symbol">€</span>)</label>
+            <input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" step="0.01" id="cardInvoiceField" value="0" class="glass-input w-full rounded-xl px-3 py-2 text-sm font-mono font-bold" />
+          </div>
+        </div>
+
+        <button type="submit" id="cardSubmitButton" class="w-full chamfer-btn-primary py-3 text-xs">Salvar na Carteira</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Pagar Fatura de Crédito -->
+  <div id="payInvoiceModal" class="modal-backdrop">
+    <div class="glass-card w-full max-w-md rounded-3xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-white">Pagar Fatura</h3>
+          <p id="payInvoiceSubtitle" class="text-xs text-amber-300 mt-0.5">Cartão — Fatura: € 0,00</p>
+        </div>
+        <button type="button" data-action="close-modal" data-modal="payInvoiceModal" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-slate-300">
+          <i class="ph-bold ph-x"></i>
+        </button>
+      </div>
+
+      <form id="formPayInvoice" class="space-y-3">
+        <input type="hidden" id="payInvoiceCardId" />
+
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" data-action="set-invoice-pct" data-val="0.5" class="py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-semibold text-sky-300">Pagar 50%</button>
+          <button type="button" data-action="set-invoice-pct" data-val="1" class="py-2 rounded-xl bg-sky-500/20 border border-sky-400/40 text-xs font-bold text-sky-200">Pagar 100% (Total)</button>
+        </div>
+
+        <div>
+          <label class="text-[11px] text-slate-400 block mb-1">Valor a Pagar (<span class="curr-symbol">€</span>)</label>
+          <input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" step="0.01" min="0.01" id="payInvoiceAmountField" required class="glass-input w-full rounded-xl px-3 py-2.5 text-base font-mono font-bold" />
+        </div>
+
+        <div>
+          <label class="text-[11px] text-slate-400 block mb-1">Debitar de qual conta?</label>
+          <select id="payInvoiceSourceField" class="glass-input w-full rounded-xl px-3 py-2.5 text-xs"></select>
+        </div>
+
+        <button type="submit" class="w-full chamfer-btn-primary py-3 text-xs">Confirmar Pagamento</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Editar Limite de Categoria -->
+  <div id="editBudgetModal" class="modal-backdrop">
+    <div class="glass-card w-full max-w-md rounded-3xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="editBudgetHeading" class="text-base font-bold text-white">Editar Limite</h3>
+        <button type="button" data-action="close-modal" data-modal="editBudgetModal" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-slate-300">
+          <i class="ph-bold ph-x"></i>
+        </button>
+      </div>
+
+      <form id="formEditBudget" class="space-y-3">
+        <input type="hidden" id="editBudgetCatField" />
+        <div>
+          <label class="text-[11px] text-slate-400 block mb-1">Limite Mensal (<span class="curr-symbol">€</span>)</label>
+          <input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" step="0.01" min="0" id="editBudgetLimitField" required class="glass-input w-full rounded-xl px-3 py-2.5 text-base font-mono font-bold" />
+        </div>
+        <button type="submit" class="w-full chamfer-btn-primary py-3 text-xs">Salvar Limite</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Criar / Editar Meta de Economia -->
+  <div id="goalModal" class="modal-backdrop">
+    <div class="glass-card w-full max-w-md rounded-3xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="goalModalTitle" class="text-base font-bold text-white">Nova Meta de Economia</h3>
+        <button type="button" data-action="close-modal" data-modal="goalModal" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-slate-300">
+          <i class="ph-bold ph-x"></i>
+        </button>
+      </div>
+
+      <form id="formGoal" class="space-y-3">
+        <input type="hidden" id="goalIdField" />
+        <input type="hidden" id="goalIconField" value="✈️" />
+
+        <div>
+          <label class="text-[11px] text-slate-400 block mb-1.5">Categoria / Ícone Rápido</label>
+          <div id="goalCategoryChips" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div>
+          <label class="text-[11px] text-slate-400 block mb-1">Nome da Meta</label>
+          <input type="text" id="goalTitleField" required placeholder="Ex: Viagem Austrália, Casa..." class="glass-input w-full rounded-xl px-3 py-2.5 text-sm" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="text-[11px] text-slate-400 block mb-1">Valor Alvo (<span class="curr-symbol">€</span>)</label>
+            <input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" step="0.01" min="0.01" id="goalTargetField" required class="glass-input w-full rounded-xl px-3 py-2 text-sm font-mono font-bold" />
+          </div>
+          <div>
+            <label class="text-[11px] text-slate-400 block mb-1">Já Guardado (<span class="curr-symbol">€</span>)</label>
+            <input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" step="0.01" min="0" id="goalSavedField" value="0" class="glass-input w-full rounded-xl px-3 py-2 text-sm font-mono font-bold" />
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 pt-1">
+          <button type="button" id="btnDeleteGoal" data-action="delete-goal" style="display:none;" class="px-4 py-3 rounded-xl bg-rose-500/15 border border-rose-500/35 text-xs font-bold text-rose-300">
+            Excluir
+          </button>
+          <button type="submit" class="flex-1 chamfer-btn-primary py-3 text-xs">Salvar Meta</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Depositar na Meta -->
+  <div id="depositGoalModal" class="modal-backdrop">
+    <div class="glass-card w-full max-w-md rounded-3xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-white">Depositar na Meta</h3>
+          <p id="depositGoalSubtitle" class="text-xs text-emerald-300 mt-0.5">Meta</p>
+        </div>
+        <button type="button" data-action="close-modal" data-modal="depositGoalModal" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-slate-300">
+          <i class="ph-bold ph-x"></i>
+        </button>
+      </div>
+
+      <form id="formDepositGoal" class="space-y-3">
+        <input type="hidden" id="depositGoalIdField" />
+        <div>
+          <label class="text-[11px] text-slate-400 block mb-1">Valor do Aporte (<span class="curr-symbol">€</span>)</label>
+          <input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" step="0.01" min="0.01" id="depositAmountField" required placeholder="0,00" class="glass-input w-full rounded-xl px-3 py-2.5 text-base font-mono font-bold" />
+        </div>
+        <div>
+          <label class="text-[11px] text-slate-400 block mb-1">Retirar de qual conta?</label>
+          <select id="depositSourceField" class="glass-input w-full rounded-xl px-3 py-2.5 text-xs"></select>
+        </div>
+        <button type="submit" class="w-full chamfer-btn-primary py-3 text-xs">Confirmar Aporte</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Restaurar Backup JSON -->
+  <div id="restoreBackupModal" class="modal-backdrop">
+    <div class="glass-card w-full max-w-md rounded-3xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Restaurar Backup JSON</h3>
+        <button type="button" data-action="close-modal" data-modal="restoreBackupModal" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-slate-300">
+          <i class="ph-bold ph-x"></i>
+        </button>
+      </div>
+      <textarea id="restoreJsonTextarea" rows="5" placeholder="Cole aqui o texto do seu backup JSON..." class="glass-input w-full rounded-xl p-3 text-xs font-mono"></textarea>
+      <button type="button" data-action="apply-backup" class="w-full chamfer-btn-primary py-3 text-xs">Importar Dados</button>
+    </div>
+  </div>
+
+  <!-- Modal: Instalar no Android -->
+  <div id="installModal" class="modal-backdrop">
+    <div class="glass-card w-full max-w-md rounded-3xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Henrique <span class="text-sky-400">Finanças</span></h3>
+        <button type="button" data-action="close-modal" data-modal="installModal" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-slate-300">
+          <i class="ph-bold ph-x"></i>
+        </button>
+      </div>
+      <div class="space-y-2.5 text-xs text-slate-300 leading-relaxed">
+        <p id="installStatusText"><strong>Online:</strong> suas contas, cartões e lançamentos ficam na sua conta e sincronizam em tempo real entre o app e a versão web.</p>
+        <p><strong>Versão web (PWA):</strong> abra <strong>jhenriqueit.github.io/henrique-financas</strong> no Chrome, toque no menu <strong>⋮</strong> e escolha <strong>Instalar app</strong>. Ela atualiza sozinha, sem baixar nada de novo.</p>
+        <p><strong>Atualização do app:</strong> em <strong>Ajustes → Verificar atualização</strong>. Instala por cima, sem excluir e sem perder dados nem login.</p>
+      </div>
+      <button type="button" data-action="close-modal" data-modal="installModal" class="w-full chamfer-btn-primary py-3 text-xs">Entendi</button>
+    </div>
+  </div>
+
+  <!-- Modal genérico de confirmação -->
+  <div id="confirmModal" class="modal-backdrop">
+    <div class="glass-card w-full max-w-md rounded-3xl p-5 space-y-4">
+      <div>
+        <h3 id="confirmTitle" class="text-base font-bold text-white">Confirmar</h3>
+        <p id="confirmMessage" class="text-xs text-slate-300 leading-relaxed mt-1.5"></p>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" data-action="cancel-confirm" class="chamfer-btn-secondary py-3 text-xs">Cancelar</button>
+        <button type="button" id="confirmButton" data-action="accept-confirm" class="py-3 rounded-xl bg-rose-500 text-white text-xs font-bold active:scale-95 transition">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notificação Toast Flutuante -->
+  <div id="appToast" style="display:none;" class="fixed top-16 left-1/2 -translate-x-1/2 z-[1100] px-4 py-2.5 rounded-full bg-slate-900/95 border border-sky-400/50 text-xs font-semibold text-sky-200 shadow-xl items-center gap-2">
+    <i class="ph-fill ph-check-circle text-sky-400 text-base"></i>
+    <span id="appToastText">Salvo!</span>
+  </div>
+
+  <script src="auth.js"></script>
+  <!-- ===================================================================== -->
+  <!-- LÓGICA JAVASCRIPT LIMPA E BLINDADA                                    -->
+  <!-- ===================================================================== -->
+  <script>
+    const STORAGE_KEY = 'henrique_financas_' + (new URLSearchParams(location.search).get('u') || 'principal') + '_v1';
+
+    const CURRENCY_INFO = {
+      EUR: { symbol: '€', flag: '🇪🇺', label: 'EUR €' },
+      BRL: { symbol: 'R$', flag: '🇧🇷', label: 'BRL R$' },
+      AUD: { symbol: 'A$', flag: '🇦🇺', label: 'AUD A$' }
+    };
+
+    const CATEGORY_EMOJIS = {
+      'Alimentação': '🍔',
+      'Mercado': '🛒',
+      'Transporte': '🚗',
+      'Contas': '🏠',
+      'Lazer': '🎬',
+      'Saúde': '💊',
+      'Salário': '💼',
+      'Outros': '✨'
+    };
+
+    const GOAL_CATEGORIES = [
+      { icon: '✈️', label: 'Viagem' },
+      { icon: '🏠', label: 'Casa' },
+      { icon: '📱', label: 'Telefone' },
+      { icon: '🚗', label: 'Carro' },
+      { icon: '🛡️', label: 'Reserva' },
+      { icon: '🎓', label: 'Estudos' },
+      { icon: '💻', label: 'Setup' },
+      { icon: '💎', label: 'Outros' }
+    ];
+
+    const DEFAULT_DATA = {
+      currency: 'EUR',
+      rates: { EUR: 1, BRL: 6.15, AUD: 1.65 },
+      rateUpdated: '',
+      hideBalance: false,
+      autoOpenQuick: false,
+      cards: [
+        { id: 'c_1', name: 'Conta Principal', type: 'Conta Corrente', digits: '4921', balance: 5840.00 },
+        { id: 'c_2', name: 'Revolut Euro', type: 'Carteira Digital', digits: '1092', balance: 2150.00 },
+        { id: 'c_3', name: 'Black Metal', type: 'Cartão Crédito', digits: '8834', limit: 3500.00, invoice: 420.50, balance: 0 }
+      ],
+      budgets: {
+        'Alimentação': 600,
+        'Mercado': 450,
+        'Transporte': 250,
+        'Contas': 1100,
+        'Lazer': 300,
+        'Saúde': 200
+      },
+      goals: [
+        { id: 'g_1', icon: '🛡️', title: 'Reserva de Emergência', target: 10000, saved: 6200 },
+        { id: 'g_2', icon: '✈️', title: 'Viagem Austrália', target: 3500, saved: 1850 }
+      ],
+      transactions: [
+        { id: 't_1', type: 'income', title: 'Salário Mensal', amount: 4200.00, cardId: 'c_1', category: 'Salário', date: todayLocal() },
+        { id: 't_2', type: 'expense', title: 'Aluguel', amount: 950.00, cardId: 'c_1', category: 'Contas', date: todayLocal() },
+        { id: 't_3', type: 'expense', title: 'Supermercado', amount: 145.50, cardId: 'c_3', category: 'Mercado', date: todayLocal() },
+        { id: 't_4', type: 'expense', title: 'Restaurante & Café', amount: 85.00, cardId: 'c_3', category: 'Alimentação', date: todayLocal() }
+      ]
+    };
+
+    let currentTab = 'home';
+    let pendingConfirm = null;
+    let deferredInstallPrompt = null;
+
+    function uid(prefix) {
+      const random = window.crypto && crypto.getRandomValues
+        ? Array.from(crypto.getRandomValues(new Uint32Array(2))).map(n => n.toString(36)).join('')
+        : Math.random().toString(36).slice(2);
+      return `${prefix}_${Date.now().toString(36)}_${random}`;
+    }
+
+    function todayLocal(date = new Date()) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseMoneyInput(value) {
+      if (typeof value === 'number') return value;
+      let text = String(value ?? '').trim().replace(/\s/g, '');
+      if (!text) return NaN;
+      if (text.includes(',') && text.includes('.')) {
+        text = text.lastIndexOf(',') > text.lastIndexOf('.')
+          ? text.replace(/\./g, '').replace(',', '.')
+          : text.replace(/,/g, '');
+      } else if (text.includes(',')) {
+        text = text.replace(',', '.');
+      }
+      return Number.parseFloat(text);
+    }
+
+    function finiteNumber(value, fallback = 0) {
+      const n = Number(value);
+      return Number.isFinite(n) ? n : fallback;
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
+
+    function formatDate(value) {
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ''));
+      return match ? `${match[3]}/${match[2]}/${match[1]}` : String(value || '');
+    }
+
+    function isCurrentMonth(value) {
+      return String(value || '').slice(0, 7) === todayLocal().slice(0, 7);
+    }
+
+    function normalizeState(input) {
+      const base = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      if (!input || typeof input !== 'object') return base;
+      const validTypes = ['Conta Corrente', 'Carteira Digital', 'Cartão Crédito'];
+      const validCategories = Object.keys(CATEGORY_EMOJIS);
+      const state = { ...base, ...input };
+
+      state.currency = CURRENCY_INFO[input.currency] ? input.currency : 'EUR';
+      state.rates = {
+        EUR: 1,
+        BRL: finiteNumber(input.rates?.BRL, base.rates.BRL) > 0 ? finiteNumber(input.rates.BRL) : base.rates.BRL,
+        AUD: finiteNumber(input.rates?.AUD, base.rates.AUD) > 0 ? finiteNumber(input.rates.AUD) : base.rates.AUD
+      };
+      state.rateUpdated = typeof input.rateUpdated === 'string' ? input.rateUpdated : '';
+      state.hideBalance = !!input.hideBalance;
+      state.autoOpenQuick = !!input.autoOpenQuick;
+
+      state.cards = Array.isArray(input.cards) ? input.cards.map((card, index) => {
+        const type = validTypes.includes(card?.type) ? card.type : 'Conta Corrente';
+        return {
+          id: String(card?.id || `c_import_${index + 1}`),
+          name: String(card?.name || 'Conta').trim() || 'Conta',
+          type,
+          digits: String(card?.digits || '').replace(/\D/g, '').slice(-4).padStart(4, '0'),
+          balance: type === 'Cartão Crédito' ? 0 : finiteNumber(card?.balance),
+          limit: type === 'Cartão Crédito' ? Math.max(0, finiteNumber(card?.limit)) : 0,
+          invoice: type === 'Cartão Crédito' ? Math.max(0, finiteNumber(card?.invoice)) : 0
+        };
+      }) : base.cards;
+
+      state.budgets = { ...base.budgets };
+      if (input.budgets && typeof input.budgets === 'object') {
+        Object.keys(state.budgets).forEach(cat => {
+          const value = finiteNumber(input.budgets[cat], state.budgets[cat]);
+          state.budgets[cat] = Math.max(0, value);
+        });
+      }
+
+      state.goals = Array.isArray(input.goals) ? input.goals.map((goal, index) => ({
+        id: String(goal?.id || `g_import_${index + 1}`),
+        icon: String(goal?.icon || '🛡️'),
+        title: String(goal?.title || 'Meta').trim() || 'Meta',
+        target: Math.max(0.01, finiteNumber(goal?.target, 0.01)),
+        saved: Math.max(0, finiteNumber(goal?.saved))
+      })) : base.goals;
+
+      state.transactions = Array.isArray(input.transactions) ? input.transactions.map((tx, index) => ({
+        id: String(tx?.id || `t_import_${index + 1}`),
+        type: ['income', 'expense', 'payment', 'goal'].includes(tx?.type) ? tx.type : 'expense',
+        title: String(tx?.title || 'Transação').trim() || 'Transação',
+        amount: Math.abs(finiteNumber(tx?.amount)),
+        cardId: String(tx?.cardId || ''),
+        creditCardId: tx?.creditCardId ? String(tx.creditCardId) : '',
+        goalId: tx?.goalId ? String(tx.goalId) : '',
+        category: validCategories.includes(tx?.category) ? tx.category : 'Outros',
+        date: /^\d{4}-\d{2}-\d{2}$/.test(String(tx?.date || '')) ? tx.date : todayLocal()
+      })).filter(tx => tx.amount > 0) : base.transactions;
+
+      return state;
+    }
+
+    function loadAppState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return normalizeState(JSON.parse(raw));
+      } catch (e) {
+        console.warn('Não foi possível ler os dados salvos.', e);
+      }
+      return normalizeState(null);
+    }
+
+    let appState = loadAppState();
+    let quickCents = 0;
+    let quickCat = 'Alimentação';
+    let currentInvoiceCard = null;
+
+    let suppressSync = false;
+
+    function saveAppState() {
+      try {
+        const json = JSON.stringify(appState);
+        localStorage.setItem(STORAGE_KEY, json);
+        if (!suppressSync && window.AndroidBridge?.onStateChanged) {
+          try { window.AndroidBridge.onStateChanged(json); } catch (err) {}
+        }
+        return true;
+      } catch (e) {
+        console.warn('Não foi possível salvar os dados.', e);
+        notify('Não foi possível salvar neste aparelho.');
+        return false;
+      }
+    }
+
+    // Ponte com a sincronização nativa (Supabase)
+    window.getStateJson = function () { return JSON.stringify(appState); };
+
+    window.applyRemoteState = function (json) {
+      try {
+        const parsed = typeof json === 'string' ? JSON.parse(json) : json;
+        if (!parsed || typeof parsed !== 'object') return false;
+        suppressSync = true;
+        appState = normalizeState(parsed);
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (err) {}
+        suppressSync = false;
+        renderAll();
+        return true;
+      } catch (err) {
+        suppressSync = false;
+        return false;
+      }
+    };
+
+    window.setSyncStatus = function (text) {
+      const el = document.getElementById('syncStatusText');
+      if (el) el.textContent = text;
+    };
+
+    function hasExampleData() {
+      return appState.cards.some(c => ['c_1', 'c_2', 'c_3'].includes(c.id));
+    }
+
+    function clearAllData() {
+      confirmAction(
+        'Apagar tudo e começar do zero?',
+        'Contas, cartões, lançamentos e metas serão apagados (inclusive os de exemplo) '
+          + 'neste aparelho e na sincronização. Seu login continua. '
+          + 'Se quiser guardar uma cópia, exporte o backup JSON antes.',
+        'Apagar tudo',
+        () => {
+          appState = {
+            ...appState,
+            cards: [],
+            transactions: [],
+            goals: [],
+            budgets: Object.fromEntries(Object.keys(appState.budgets).map(k => [k, 0]))
+          };
+          saveAppState();
+          renderAll();
+          switchTab('wallet');
+          notify('Pronto! Agora adicione sua conta ou cartão.');
+          openCardEditor(null);
+        }
+      );
+    }
+
+    function confirmAction(title, message, confirmLabel, callback) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      document.getElementById('confirmButton').textContent = confirmLabel;
+      pendingConfirm = callback;
+      openModal('confirmModal');
+    }
+
+    async function copyText(text, successMessage) {
+      try {
+        if (window.AndroidBridge?.copyText) {
+          window.AndroidBridge.copyText(text);
+          notify(successMessage);
+          return true;
+        }
+        if (navigator.clipboard?.writeText && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          notify(successMessage);
+          return true;
+        }
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const copied = document.execCommand('copy');
+        document.body.removeChild(ta);
+        notify(copied ? successMessage : 'Não foi possível copiar automaticamente.');
+        return copied;
+      } catch (e) {
+        notify('Não foi possível copiar automaticamente.');
+        return false;
+      }
+    }
+
+    function downloadBackup() {
+      const json = JSON.stringify(appState, null, 2);
+      const filename = `henrique-financas-backup-${todayLocal()}.json`;
+      try {
+        if (window.AndroidBridge?.saveBackup) {
+          window.AndroidBridge.saveBackup(filename, json);
+          return;
+        }
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        notify('Backup JSON exportado!');
+      } catch (e) {
+        notify('Não foi possível exportar o backup.');
+      }
+    }
+
+    function importBackupObject(parsed) {
+      if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.cards)) {
+        notify('Backup inválido: não encontrei as contas.');
+        return;
+      }
+      confirmAction(
+        'Restaurar backup?',
+        'Os dados atuais deste aparelho serão substituídos pelos dados do backup.',
+        'Restaurar',
+        () => {
+          appState = normalizeState(parsed);
+          saveAppState();
+          closeModal('restoreBackupModal');
+          document.getElementById('restoreJsonTextarea').value = '';
+          renderAll();
+          notify('Backup restaurado com sucesso!');
+        }
+      );
+    }
+
+    function setTxType(val) {
+      const isExp = val !== 'income';
+      document.getElementById('txTypeField').value = isExp ? 'expense' : 'income';
+      document.getElementById('btnTypeExpense').className = isExp
+        ? 'py-2 rounded-lg text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40'
+        : 'py-2 rounded-lg text-xs font-semibold text-slate-400';
+      document.getElementById('btnTypeIncome').className = !isExp
+        ? 'py-2 rounded-lg text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+        : 'py-2 rounded-lg text-xs font-semibold text-slate-400';
+    }
+
+    function openTxEditor(tx = null) {
+      if (appState.cards.length === 0) {
+        notify('Adicione uma conta na Carteira primeiro.');
+        switchTab('wallet');
+        return;
+      }
+      const form = document.getElementById('formNewTx');
+      form.reset();
+      document.getElementById('txIdField').value = tx?.id || '';
+      document.getElementById('txModalTitle').textContent = tx ? 'Editar Transação' : 'Nova Transação';
+      document.getElementById('txSubmitButton').textContent = tx ? 'Salvar Alterações' : 'Salvar Transação';
+      setTxType(tx?.type || 'expense');
+      if (tx) {
+        document.getElementById('txAmountField').value = eurToLocal(tx.amount).toFixed(2).replace('.', ',');
+        document.getElementById('txTitleField').value = tx.title;
+        document.getElementById('txCategoryField').value = tx.category;
+        document.getElementById('txCardField').value = tx.cardId;
+      }
+      openModal('txModal');
+    }
+
+    function updateCardTypeFields() {
+      const isCredit = document.getElementById('cardTypeField').value === 'Cartão Crédito';
+      document.getElementById('debitBalanceGroup').style.display = isCredit ? 'none' : 'block';
+      document.getElementById('creditLimitGroup').style.display = isCredit ? 'grid' : 'none';
+    }
+
+    function openCardEditor(card = null) {
+      const form = document.getElementById('formAddCard');
+      form.reset();
+      document.getElementById('cardIdField').value = card?.id || '';
+      document.getElementById('cardModalTitle').textContent = card ? 'Editar Conta / Cartão' : 'Nova Conta / Cartão';
+      document.getElementById('cardSubmitButton').textContent = card ? 'Salvar Alterações' : 'Salvar na Carteira';
+      if (card) {
+        document.getElementById('cardTypeField').value = card.type;
+        document.getElementById('cardNameField').value = card.name;
+        document.getElementById('cardDigitsField').value = card.digits;
+        document.getElementById('cardBalanceField').value = eurToLocal(card.balance || 0).toFixed(2).replace('.', ',');
+        document.getElementById('cardLimitField').value = eurToLocal(card.limit || 0).toFixed(2).replace('.', ',');
+        document.getElementById('cardInvoiceField').value = eurToLocal(card.invoice || 0).toFixed(2).replace('.', ',');
+      }
+      updateCardTypeFields();
+      openModal('addCardModal');
+    }
+
+    function handleAndroidBack() {
+      const openModals = Array.from(document.querySelectorAll('.modal-backdrop.open'));
+      if (openModals.length > 0) {
+        const top = openModals.find(m => m.id === 'confirmModal') || openModals[openModals.length - 1];
+        closeModal(top.id);
+        if (top.id === 'confirmModal') pendingConfirm = null;
+        return true;
+      }
+      if (currentTab !== 'home') {
+        switchTab('home');
+        return true;
+      }
+      return false;
+    }
+    window.handleAndroidBack = handleAndroidBack;
+
+    function handleDeepLink(amount, category) {
+      openQuickKeypad();
+      const parsedAmount = parseMoneyInput(amount);
+      if (Number.isFinite(parsedAmount) && parsedAmount > 0) {
+        quickCents = Math.round(parsedAmount * 100);
+        updateQuickDisplay();
+      }
+      if (category && CATEGORY_EMOJIS[category]) {
+        quickCat = category;
+        renderQuickCats();
+      }
+    }
+    window.handleDeepLink = handleDeepLink;
+
+    function getRate(curr = appState.currency) {
+      if (curr === 'BRL') return Number(appState.rates.BRL) || 6.15;
+      if (curr === 'AUD') return Number(appState.rates.AUD) || 1.65;
+      return 1;
+    }
+
+    function formatCurrency(eurVal, forceCurr = null) {
+      const curr = forceCurr || appState.currency;
+      const info = CURRENCY_INFO[curr] || CURRENCY_INFO.EUR;
+      const converted = Number(eurVal || 0) * getRate(curr);
+      return `${info.symbol} ${converted.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function localToEur(localVal) {
+      return Number(localVal || 0) / getRate(appState.currency);
+    }
+
+    function eurToLocal(eurVal) {
+      return Number(eurVal || 0) * getRate(appState.currency);
+    }
+
+    function notify(message) {
+      const el = document.getElementById('appToast');
+      const txt = document.getElementById('appToastText');
+      if (!el || !txt) return;
+      txt.textContent = message;
+      el.style.display = 'flex';
+      clearTimeout(window._notifyTimer);
+      window._notifyTimer = setTimeout(() => {
+        el.style.display = 'none';
+      }, 2500);
+    }
+
+    function openModal(id) {
+      const m = document.getElementById(id);
+      if (m) m.classList.add('open');
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      if (m) m.classList.remove('open');
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      ['home', 'wallet', 'budget', 'settings'].forEach(name => {
+        const view = document.getElementById(`view-${name}`);
+        if (view) view.classList.toggle('active', name === tab);
+      });
+
+      document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.classList.toggle('text-sky-400', active);
+        btn.classList.toggle('text-slate-400', !active);
+        const icon = btn.querySelector('i');
+        if (icon) {
+          icon.className = icon.className.replace(active ? 'ph ' : 'ph-fill ', active ? 'ph-fill ' : 'ph ');
+        }
+      });
+
+      renderAll();
+    }
+
+    async function fetchLiveRates(silent = false) {
+      const spinner = document.getElementById('liveRateSpinner');
+      if (spinner) spinner.classList.add('animate-spin');
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 8000);
+      try {
+        const res = await fetch('https://open.er-api.com/v6/latest/EUR', {
+          signal: controller.signal,
+          cache: 'no-store'
+        });
+        if (!res.ok) throw new Error('HTTP error');
+        const json = await res.json();
+        const brl = Number(json?.rates?.BRL);
+        const aud = Number(json?.rates?.AUD);
+        if (!(brl > 0) || !(aud > 0)) throw new Error('Invalid rates');
+        appState.rates.BRL = Number(brl.toFixed(4));
+        appState.rates.AUD = Number(aud.toFixed(4));
+        const now = new Date();
+        appState.rateUpdated = `${now.toLocaleDateString('pt-BR')} ${now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+        saveAppState();
+        renderAll();
+        if (!silent) notify('Câmbio atualizado ao vivo!');
+      } catch (err) {
+        if (!silent) notify('Sem conexão para atualizar agora. Usando taxas salvas.');
+      } finally {
+        clearTimeout(timeout);
+        if (spinner) spinner.classList.remove('animate-spin');
+      }
+    }
+
+        function applyTxBalanceEffect(tx, undo = false) {
+      const mult = undo ? -1 : 1;
+      const amount = Number(tx.amount || 0) * mult;
+
+      if (tx.type === 'payment') {
+        const source = appState.cards.find(c => c.id === tx.cardId);
+        const credit = appState.cards.find(c => c.id === tx.creditCardId);
+        if (source && source.type !== 'Cartão Crédito') source.balance = Number(source.balance || 0) - amount;
+        if (credit) credit.invoice = Math.max(0, Number(credit.invoice || 0) - amount);
+        return;
+      }
+
+      if (tx.type === 'goal') {
+        const source = appState.cards.find(c => c.id === tx.cardId);
+        const goal = appState.goals.find(g => g.id === tx.goalId);
+        if (source && source.type !== 'Cartão Crédito') source.balance = Number(source.balance || 0) - amount;
+        if (goal) goal.saved = Math.max(0, Number(goal.saved || 0) + amount);
+        return;
+      }
+
+      const card = appState.cards.find(c => c.id === tx.cardId);
+      if (!card) return;
+      if (tx.type === 'expense') {
+        if (card.type === 'Cartão Crédito') {
+          card.invoice = Math.max(0, Number(card.invoice || 0) + amount);
+        } else {
+          card.balance = Number(card.balance || 0) - amount;
+        }
+      } else if (tx.type === 'income') {
+        if (card.type === 'Cartão Crédito') {
+          card.invoice = Math.max(0, Number(card.invoice || 0) - amount);
+        } else {
+          card.balance = Number(card.balance || 0) + amount;
+        }
+      }
+    }
+
+        function renderAll() {
+      const cInfo = CURRENCY_INFO[appState.currency] || CURRENCY_INFO.EUR;
+      document.getElementById('currFlag').textContent = cInfo.flag;
+      document.getElementById('currCode').textContent = cInfo.label;
+      document.querySelectorAll('.curr-symbol').forEach(el => { el.textContent = cInfo.symbol; });
+
+      // Cálculo Patrimônio Líquido
+      const debitSum = appState.cards
+        .filter(c => c.type !== 'Cartão Crédito')
+        .reduce((acc, c) => acc + Number(c.balance || 0), 0);
+
+      const creditInvoiceSum = appState.cards
+        .filter(c => c.type === 'Cartão Crédito')
+        .reduce((acc, c) => acc + Number(c.invoice || 0), 0);
+
+      const netWorthEur = debitSum - creditInvoiceSum;
+
+      const totalIncomeEur = appState.transactions
+        .filter(t => t.type === 'income' && isCurrentMonth(t.date))
+        .reduce((acc, t) => acc + Number(t.amount || 0), 0);
+
+      const totalExpenseEur = appState.transactions
+        .filter(t => t.type === 'expense' && isCurrentMonth(t.date))
+        .reduce((acc, t) => acc + Number(t.amount || 0), 0);
+
+      const mainBalEl = document.getElementById('mainBalanceDisplay');
+      const convBalEl = document.getElementById('convertedBalanceDisplay');
+      const privIcon = document.getElementById('privacyIcon');
+
+      if (appState.hideBalance) {
+        mainBalEl.textContent = `${cInfo.symbol} ••••••`;
+        convBalEl.textContent = 'Saldo oculto';
+        privIcon.className = 'ph ph-eye-slash text-lg text-sky-400';
+      } else {
+        mainBalEl.textContent = formatCurrency(netWorthEur);
+        const otherCurrs = ['EUR', 'BRL', 'AUD'].filter(c => c !== appState.currency);
+        convBalEl.textContent = `≈ ${formatCurrency(netWorthEur, otherCurrs[0])}  •  ${formatCurrency(netWorthEur, otherCurrs[1])}`;
+        privIcon.className = 'ph ph-eye text-lg';
+      }
+
+      document.getElementById('homeIncomeDisplay').textContent = appState.hideBalance ? '••••' : formatCurrency(totalIncomeEur);
+      document.getElementById('homeExpenseDisplay').textContent = appState.hideBalance ? '••••' : formatCurrency(totalExpenseEur);
+
+      renderRecentTransactions();
+      renderWalletTab();
+      renderBudgetTab(totalIncomeEur, totalExpenseEur);
+      syncFormSelects();
+
+      // Sincronizar campos de Ajustes
+      const brlField = document.getElementById('inputRateBrl');
+      const audField = document.getElementById('inputRateAud');
+      if (brlField && document.activeElement !== brlField) brlField.value = getRate('BRL').toFixed(4).replace('.', ',');
+      if (audField && document.activeElement !== audField) audField.value = getRate('AUD').toFixed(4).replace('.', ',');
+
+      document.getElementById('rateStatusText').textContent = appState.rateUpdated
+        ? `Atualizado: ${appState.rateUpdated}`
+        : `1 € = ${getRate('BRL').toFixed(4).replace('.', ',')} R$ | ${getRate('AUD').toFixed(4).replace('.', ',')} A$`;
+
+      document.getElementById('toggleAutoQuick').checked = !!appState.autoOpenQuick;
+    }
+
+    function renderRecentTransactions() {
+      const container = document.getElementById('recentTransactionsList');
+      const badge = document.getElementById('txCounterBadge');
+      badge.textContent = `${appState.transactions.length} ${appState.transactions.length === 1 ? 'item' : 'itens'}`;
+
+      if (appState.transactions.length === 0) {
+        container.innerHTML = `<div class="glass-card rounded-2xl p-6 text-center text-xs text-slate-400">Nenhuma transação registrada ainda.</div>`;
+        return;
+      }
+
+      container.innerHTML = appState.transactions.slice(0, 50).map(tx => {
+        const card = appState.cards.find(c => c.id === tx.cardId);
+        const isIncome = tx.type === 'income';
+        const isTransfer = tx.type === 'payment' || tx.type === 'goal';
+        const emoji = tx.type === 'payment' ? '💳' : tx.type === 'goal' ? '🎯' : (CATEGORY_EMOJIS[tx.category] || '✨');
+        const sign = isIncome ? '+' : isTransfer ? '' : '-';
+        const amountClass = isIncome ? 'text-emerald-400' : isTransfer ? 'text-sky-300' : 'text-white';
+        return `
+          <div class="glass-card rounded-2xl p-3.5 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-xl ${isIncome ? 'bg-emerald-500/15 border-emerald-400/30' : 'bg-sky-500/15 border-sky-400/30'} border flex items-center justify-center text-base shrink-0">
+                ${emoji}
+              </div>
+              <div class="min-w-0">
+                <p class="text-sm font-semibold text-white truncate">${escapeHtml(tx.title)}</p>
+                <p class="text-[11px] text-slate-400 truncate">${escapeHtml(tx.category)} • ${escapeHtml(card ? card.name : 'Conta removida')} • ${formatDate(tx.date)}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <span class="text-sm font-bold font-mono ${amountClass}">
+                ${appState.hideBalance ? '••••' : `${sign}${formatCurrency(tx.amount)}`}
+              </span>
+              ${!isTransfer ? `<button type="button" data-action="edit-tx" data-id="${escapeHtml(tx.id)}" aria-label="Editar transação" class="p-1.5 text-slate-500 hover:text-sky-400"><i class="ph ph-pencil-simple text-sm"></i></button>` : ''}
+              <button type="button" data-action="delete-tx" data-id="${escapeHtml(tx.id)}" aria-label="Excluir transação" class="p-1.5 text-slate-500 hover:text-rose-400"><i class="ph ph-trash text-sm"></i></button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+        function renderWalletTab() {
+      const debitList = document.getElementById('debitAccountsList');
+      const creditList = document.getElementById('creditCardsList');
+      const debits = appState.cards.filter(c => c.type !== 'Cartão Crédito');
+      const credits = appState.cards.filter(c => c.type === 'Cartão Crédito');
+      const money = value => appState.hideBalance ? '••••••' : formatCurrency(value);
+
+      const hint = document.getElementById('exampleHint');
+      if (hint) {
+        hint.innerHTML = hasExampleData()
+          ? `<div class="glass-card rounded-2xl p-4 space-y-2.5 border border-amber-400/30">
+               <p class="text-sm font-bold text-amber-300">Estes são dados de exemplo</p>
+               <p class="text-xs text-slate-300 leading-relaxed">Apague os cartões de exemplo e coloque os seus de verdade. Seu login continua o mesmo.</p>
+               <button type="button" data-action="clear-all-data" class="w-full py-2.5 rounded-xl bg-rose-500/15 border border-rose-500/35 text-xs font-bold text-rose-200 active:scale-95 transition">🗑️ Apagar exemplos e colocar os meus</button>
+             </div>`
+          : '';
+      }
+
+      debitList.innerHTML = debits.length === 0
+        ? `<div class="glass-card rounded-2xl p-4 text-center space-y-2.5">
+             <p class="text-xs text-slate-400">Nenhuma conta cadastrada ainda.</p>
+             <button type="button" data-action="open-modal" data-modal="addCardModal" class="chamfer-btn-primary px-4 py-2 text-xs">+ Adicionar minha conta</button>
+           </div>`
+        : debits.map(c => `
+          <div class="glass-card rounded-2xl p-4 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300">${escapeHtml(c.type)}</span>
+              <h4 class="text-sm font-bold text-white mt-1.5 truncate">${escapeHtml(c.name)} <span class="text-xs font-mono text-slate-400">•••• ${escapeHtml(c.digits)}</span></h4>
+              <p class="text-lg font-extrabold font-mono text-white mt-1">${money(c.balance)}</p>
+            </div>
+            <div class="flex gap-1.5 shrink-0">
+              <button type="button" data-action="edit-card" data-id="${escapeHtml(c.id)}" aria-label="Editar conta" class="p-2 rounded-xl bg-white/5 text-slate-400 hover:text-sky-400"><i class="ph ph-pencil-simple text-base"></i></button>
+              <button type="button" data-action="delete-card" data-id="${escapeHtml(c.id)}" aria-label="Excluir conta" class="p-2 rounded-xl bg-white/5 text-slate-400 hover:text-rose-400"><i class="ph ph-trash text-base"></i></button>
+            </div>
+          </div>
+        `).join('');
+
+      creditList.innerHTML = credits.length === 0
+        ? `<div class="glass-card rounded-2xl p-4 text-xs text-slate-400 text-center">Nenhum cartão de crédito cadastrado.</div>`
+        : credits.map(c => {
+          const limit = Number(c.limit || 0);
+          const invoice = Number(c.invoice || 0);
+          const avail = Math.max(0, limit - invoice);
+          const pct = limit > 0 ? Math.min(100, Math.round((invoice / limit) * 100)) : 0;
+          return `
+            <div class="glass-card rounded-2xl p-4 space-y-3 border-amber-400/25">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">Cartão Crédito</span>
+                  <h4 class="text-base font-bold text-white mt-1 truncate">${escapeHtml(c.name)} <span class="text-xs font-mono text-slate-400">•••• ${escapeHtml(c.digits)}</span></h4>
+                </div>
+                <div class="flex gap-1.5 shrink-0">
+                  <button type="button" data-action="edit-card" data-id="${escapeHtml(c.id)}" aria-label="Editar cartão" class="p-2 rounded-xl bg-white/5 text-slate-400 hover:text-sky-400"><i class="ph ph-pencil-simple text-base"></i></button>
+                  <button type="button" data-action="delete-card" data-id="${escapeHtml(c.id)}" aria-label="Excluir cartão" class="p-2 rounded-xl bg-white/5 text-slate-400 hover:text-rose-400"><i class="ph ph-trash text-base"></i></button>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5 bg-slate-950/75 border border-white/10 rounded-xl p-3">
+                <div>
+                  <p class="text-[10px] uppercase text-amber-300 font-semibold">Fatura Atual</p>
+                  <p class="text-lg font-extrabold font-mono text-amber-300 mt-0.5">${money(invoice)}</p>
+                </div>
+                <div class="text-right">
+                  <p class="text-[10px] uppercase text-slate-400 font-semibold">Limite Disponível</p>
+                  <p class="text-base font-bold font-mono text-emerald-400 mt-0.5">${money(avail)}</p>
+                  <p class="text-[10px] text-slate-400 font-mono">Total: ${money(limit)}</p>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between text-[10px] font-mono text-slate-400 mb-1">
+                  <span>Uso do limite (${pct}%)</span>
+                  <span>${money(invoice)} / ${money(limit)}</span>
+                </div>
+                <div class="w-full h-2 bg-slate-950 rounded-full overflow-hidden">
+                  <div class="h-full bg-gradient-to-r from-amber-400 to-sky-400 rounded-full transition-all" style="width:${pct}%"></div>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2 pt-0.5">
+                <button type="button" data-action="open-card-expense" data-id="${escapeHtml(c.id)}" class="chamfer-btn-secondary py-2.5 px-3 text-xs flex items-center justify-center gap-1"><i class="ph-bold ph-plus"></i> Lançar Gasto</button>
+                <button type="button" data-action="open-pay-invoice" data-id="${escapeHtml(c.id)}" ${invoice <= 0 ? 'disabled' : ''} class="chamfer-btn-primary py-2.5 px-3 text-xs flex items-center justify-center gap-1 ${invoice <= 0 ? 'opacity-40 pointer-events-none' : ''}"><i class="ph-bold ph-check-circle"></i> Pagar Fatura</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+    }
+
+        function renderBudgetTab(incomeEur, expenseEur) {
+      // 1. Gráfico Donut SVG
+      const svg = document.getElementById('budgetDonutSvg');
+      const legend = document.getElementById('donutCategoryLegend');
+      const netEur = incomeEur - expenseEur;
+
+      document.getElementById('summaryIncomeVal').textContent = appState.hideBalance ? '••••' : formatCurrency(incomeEur);
+      document.getElementById('summaryExpenseVal').textContent = appState.hideBalance ? '••••' : formatCurrency(expenseEur);
+      document.getElementById('donutCenterExpense').textContent = appState.hideBalance ? '••••' : formatCurrency(expenseEur);
+
+      const badge = document.getElementById('monthlyBalanceBadge');
+      badge.textContent = appState.hideBalance ? '••••' : `${netEur >= 0 ? '+' : ''}${formatCurrency(netEur)}`;
+      badge.className = netEur >= 0
+        ? 'px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30'
+        : 'px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-rose-500/15 text-rose-300 border border-rose-400/30';
+
+      const catTotals = {};
+      appState.transactions
+        .filter(t => t.type === 'expense' && isCurrentMonth(t.date))
+        .forEach(t => {
+          const cat = t.category || 'Outros';
+          catTotals[cat] = (catTotals[cat] || 0) + Number(t.amount || 0);
+        });
+
+      const sortedCats = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+      const colors = ['#38bdf8', '#34d399', '#fbbf24', '#f472b6', '#a78bfa', '#fb7185'];
+      const r = 38;
+      const circ = 2 * Math.PI * r;
+
+      svg.innerHTML = `<circle cx="50" cy="50" r="${r}" fill="transparent" stroke="rgba(148,163,184,0.14)" stroke-width="11"></circle>`;
+
+      if (expenseEur <= 0 || sortedCats.length === 0) {
+        legend.innerHTML = `<span class="text-[10px] text-slate-400">Sem gastos registrados</span>`;
+      } else {
+        let accPct = 0;
+        sortedCats.forEach(([cat, val], idx) => {
+          const ratio = val / expenseEur;
+          const dash = ratio * circ;
+          const offset = -accPct * circ;
+          const color = colors[idx % colors.length];
+          accPct += ratio;
+
+          const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          circle.setAttribute('cx', '50');
+          circle.setAttribute('cy', '50');
+          circle.setAttribute('r', String(r));
+          circle.setAttribute('fill', 'transparent');
+          circle.setAttribute('stroke', color);
+          circle.setAttribute('stroke-width', '11');
+          circle.setAttribute('stroke-dasharray', `${dash} ${circ}`);
+          circle.setAttribute('stroke-dashoffset', String(offset));
+          svg.appendChild(circle);
+        });
+
+        legend.innerHTML = sortedCats.slice(0, 3).map(([cat, val], idx) => {
+          const pct = Math.round((val / expenseEur) * 100);
+          return `
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/5 text-[10px] text-slate-200">
+              <span class="w-1.5 h-1.5 rounded-full" style="background:${colors[idx % colors.length]}"></span>
+              ${cat} <strong class="font-mono text-slate-400">${pct}%</strong>
+            </span>
+          `;
+        }).join('');
+      }
+
+      // 2. Categorias de Orçamento
+      const bContainer = document.getElementById('categoryBudgetsList');
+      bContainer.innerHTML = Object.entries(appState.budgets).map(([cat, limitEur]) => {
+        const spentEur = appState.transactions
+          .filter(t => t.type === 'expense' && t.category === cat && isCurrentMonth(t.date))
+          .reduce((s, t) => s + Number(t.amount || 0), 0);
+        const pct = limitEur > 0 ? Math.min(100, Math.round((spentEur / limitEur) * 100)) : 0;
+        const barGrad = pct >= 100 ? 'from-rose-500 to-red-400' : (pct >= 80 ? 'from-amber-400 to-orange-400' : 'from-sky-400 to-cyan-300');
+
+        return `
+          <div data-action="open-edit-budget" data-val="${cat}" class="glass-card rounded-2xl p-3.5 cursor-pointer active:scale-[0.99] transition">
+            <div class="flex items-center justify-between text-xs mb-1.5">
+              <span class="font-bold text-white flex items-center gap-1.5">
+                <span>${CATEGORY_EMOJIS[cat] || '✨'}</span> ${cat}
+                <i class="ph ph-pencil-simple text-slate-400 text-xs"></i>
+              </span>
+              <span class="font-mono text-slate-300">${appState.hideBalance ? '••••' : `${formatCurrency(spentEur)} / <span class="text-slate-400">${formatCurrency(limitEur)}</span>`}</span>
+            </div>
+            <div class="w-full h-2 bg-slate-950 rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-r ${barGrad} rounded-full transition-all" style="width:${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 3. Metas de Economia
+      const gContainer = document.getElementById('savingsGoalsList');
+      if (appState.goals.length === 0) {
+        gContainer.innerHTML = `<div class="glass-card rounded-2xl p-5 text-center text-xs text-slate-400">Nenhuma meta criada. Toque em "+ Nova Meta".</div>`;
+      } else {
+        gContainer.innerHTML = appState.goals.map(g => {
+          const pct = g.target > 0 ? Math.min(100, Math.round((g.saved / g.target) * 100)) : 0;
+          return `
+            <div class="glass-card rounded-2xl p-4">
+              <div class="flex items-center justify-between gap-2.5 mb-2.5">
+                <div data-action="open-edit-goal" data-id="${escapeHtml(g.id)}" class="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer">
+                  <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-lg shrink-0">
+                    ${escapeHtml(g.icon || '🛡️')}
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <h4 class="text-sm font-bold text-white truncate">${escapeHtml(g.title)}</h4>
+                    <p class="text-xs font-mono text-emerald-300 mt-0.5">${appState.hideBalance ? '••••' : `${formatCurrency(g.saved)} / ${formatCurrency(g.target)}`} (${pct}%)</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" data-action="open-edit-goal" data-id="${escapeHtml(g.id)}" aria-label="Editar Meta" class="w-8 h-8 rounded-xl bg-white/5 border border-white/15 text-sky-300 flex items-center justify-center active:scale-95">
+                    <i class="ph-bold ph-pencil-simple text-sm"></i>
+                  </button>
+                  <button type="button" data-action="open-deposit-goal" data-id="${escapeHtml(g.id)}" class="chamfer-btn-primary px-3 py-1.5 text-xs">
+                    + Depositar
+                  </button>
+                </div>
+              </div>
+              <div class="w-full h-2 bg-slate-950 rounded-full overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-emerald-400 to-teal-300 rounded-full transition-all" style="width:${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function syncFormSelects() {
+      const allOpts = appState.cards.length
+        ? appState.cards.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)} (•••• ${escapeHtml(c.digits)})</option>`).join('')
+        : '<option value="">Nenhuma conta cadastrada</option>';
+      const debitCards = appState.cards.filter(c => c.type !== 'Cartão Crédito');
+      const debitOpts = debitCards.length
+        ? debitCards.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)} (${appState.hideBalance ? '••••' : formatCurrency(c.balance)})</option>`).join('')
+        : '<option value="">Nenhuma conta de débito</option>';
+
+      [['txCardField', allOpts], ['quickCardField', allOpts],
+       ['payInvoiceSourceField', debitOpts], ['depositSourceField', debitOpts]].forEach(([id, options]) => {
+        const field = document.getElementById(id);
+        const previous = field.value;
+        field.innerHTML = options;
+        if (previous && Array.from(field.options).some(option => option.value === previous)) {
+          field.value = previous;
+        }
+      });
+    }
+
+        function renderGoalChips(activeIcon) {
+      const box = document.getElementById('goalCategoryChips');
+      box.innerHTML = GOAL_CATEGORIES.map(item => {
+        const selected = item.icon === activeIcon;
+        return `
+          <button type="button" data-action="pick-goal-chip" data-val="${item.icon}" data-label="${item.label}"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border flex items-center gap-1 transition active:scale-95 ${selected ? 'bg-sky-400/25 border-sky-400 text-white' : 'bg-white/5 border-white/10 text-slate-300'}">
+            <span>${item.icon}</span>
+            <span>${item.label}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function openGoalEditor(goal = null) {
+      const titleEl = document.getElementById('goalModalTitle');
+      const idEl = document.getElementById('goalIdField');
+      const iconEl = document.getElementById('goalIconField');
+      const nameEl = document.getElementById('goalTitleField');
+      const targetEl = document.getElementById('goalTargetField');
+      const savedEl = document.getElementById('goalSavedField');
+      const delBtn = document.getElementById('btnDeleteGoal');
+
+      if (goal) {
+        titleEl.textContent = 'Editar Meta de Economia';
+        idEl.value = goal.id;
+        iconEl.value = goal.icon || '✈️';
+        nameEl.value = goal.title;
+        targetEl.value = eurToLocal(goal.target).toFixed(2).replace('.', ',');
+        savedEl.value = eurToLocal(goal.saved).toFixed(2).replace('.', ',');
+        delBtn.style.display = 'block';
+        renderGoalChips(iconEl.value);
+      } else {
+        titleEl.textContent = 'Nova Meta de Economia';
+        idEl.value = '';
+        iconEl.value = '✈️';
+        nameEl.value = '';
+        targetEl.value = '';
+        savedEl.value = '0';
+        delBtn.style.display = 'none';
+        renderGoalChips('✈️');
+      }
+
+      openModal('goalModal');
+    }
+
+    function openQuickKeypad(preselectCardId = null) {
+      if (appState.cards.length === 0) {
+        notify('Adicione uma conta na Carteira primeiro.');
+        switchTab('wallet');
+        return;
+      }
+      quickCents = 0;
+      document.getElementById('quickNoteField').value = '';
+      if (preselectCardId) {
+        document.getElementById('quickCardField').value = preselectCardId;
+      }
+      renderQuickCats();
+      updateQuickDisplay();
+      openModal('quickModal');
+    }
+
+    function renderQuickCats() {
+      const cats = ['Alimentação', 'Mercado', 'Transporte', 'Contas', 'Lazer', 'Saúde', 'Outros'];
+      document.getElementById('quickCategoryPills').innerHTML = cats.map(c => `
+        <button type="button" data-action="pick-quick-cat" data-val="${c}"
+          class="px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 border transition ${quickCat === c ? 'bg-sky-400 text-slate-950 border-sky-300' : 'bg-white/5 text-slate-300 border-white/10'}">
+          ${c}
+        </button>
+      `).join('');
+    }
+
+    function updateQuickDisplay() {
+      document.getElementById('quickAmountDisplay').textContent = (quickCents / 100).toLocaleString('pt-BR', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    // Delegação centralizada de eventos (Android WebView e Chrome)
+    document.body.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+
+      const action = btn.dataset.action;
+      const id = btn.dataset.id;
+      const val = btn.dataset.val;
+      const modal = btn.dataset.modal;
+      const tab = btn.dataset.tab;
+
+      switch (action) {
+        case 'switch-tab':
+          switchTab(tab);
+          break;
+
+        case 'cycle-currency': {
+          const order = ['EUR', 'BRL', 'AUD'];
+          appState.currency = order[(order.indexOf(appState.currency) + 1) % order.length];
+          saveAppState();
+          renderAll();
+          notify(`Moeda: ${CURRENCY_INFO[appState.currency].label}`);
+          break;
+        }
+
+        case 'toggle-privacy':
+          appState.hideBalance = !appState.hideBalance;
+          saveAppState();
+          renderAll();
+          break;
+
+        case 'open-modal':
+          if (modal === 'addCardModal') openCardEditor(null);
+          else openModal(modal);
+          break;
+
+        case 'open-install':
+          if (window.AndroidBridge?.isAndroidApp) {
+            document.getElementById('installStatusText').innerHTML = '<strong>Você está no app Android.</strong> Seus dados ficam na sua conta e sincronizam online em tempo real; sem internet, ficam guardados e são enviados quando a conexão voltar.';
+            openModal('installModal');
+          } else if (deferredInstallPrompt) {
+            deferredInstallPrompt.prompt();
+            deferredInstallPrompt.userChoice.finally(() => { deferredInstallPrompt = null; });
+          } else {
+            openModal('installModal');
+          }
+          break;
+
+        case 'cancel-confirm':
+          pendingConfirm = null;
+          closeModal('confirmModal');
+          break;
+
+        case 'accept-confirm': {
+          const callback = pendingConfirm;
+          pendingConfirm = null;
+          closeModal('confirmModal');
+          if (callback) callback();
+          break;
+        }
+
+        case 'edit-tx': {
+          const tx = appState.transactions.find(item => item.id === id);
+          if (tx) openTxEditor(tx);
+          break;
+        }
+
+        case 'edit-card': {
+          const card = appState.cards.find(item => item.id === id);
+          if (card) openCardEditor(card);
+          break;
+        }
+
+        case 'close-modal':
+          closeModal(modal);
+          break;
+
+        case 'open-tx-modal':
+          openTxEditor(null);
+          break;
+
+        case 'set-tx-type':
+          setTxType(val);
+          break;
+
+        case 'open-quick':
+          openQuickKeypad();
+          break;
+
+        case 'open-card-expense':
+          openQuickKeypad(id);
+          break;
+
+        case 'pick-quick-cat':
+          quickCat = val;
+          renderQuickCats();
+          break;
+
+        case 'numpad':
+          if (val === 'C') quickCents = 0;
+          else if (val === 'DEL') quickCents = Math.floor(quickCents / 10);
+          else if (quickCents < 99999999) quickCents = quickCents * 10 + parseInt(val, 10);
+          updateQuickDisplay();
+          break;
+
+        case 'confirm-quick': {
+          if (quickCents <= 0) {
+            notify('Digite um valor maior que zero.');
+            return;
+          }
+          const amtEur = localToEur(quickCents / 100);
+          const cardId = document.getElementById('quickCardField').value;
+          if (!appState.cards.some(card => card.id === cardId)) {
+            notify('Selecione uma conta válida.');
+            return;
+          }
+          const note = document.getElementById('quickNoteField').value.trim();
+          const tx = {
+            id: uid('t'),
+            type: 'expense',
+            title: note || `Compra (${quickCat})`,
+            amount: amtEur,
+            cardId,
+            category: quickCat,
+            date: todayLocal()
+          };
+          applyTxBalanceEffect(tx, false);
+          appState.transactions.unshift(tx);
+          saveAppState();
+          closeModal('quickModal');
+          renderAll();
+          window.AndroidBridge?.vibrate?.(25);
+          notify(`Gasto de ${formatCurrency(amtEur)} registrado!`);
+          break;
+        }
+
+        case 'delete-tx': {
+          const tx = appState.transactions.find(t => t.id === id);
+          if (!tx) return;
+          confirmAction(
+            'Excluir transação?',
+            `“${tx.title}” será removida e o saldo/fatura será ajustado de volta.`,
+            'Excluir',
+            () => {
+              applyTxBalanceEffect(tx, true);
+              appState.transactions = appState.transactions.filter(t => t.id !== id);
+              saveAppState();
+              renderAll();
+              notify('Transação removida.');
+            }
+          );
+          break;
+        }
+
+        case 'delete-card': {
+          const card = appState.cards.find(c => c.id === id);
+          if (!card) return;
+          const linkedTxs = appState.transactions
+            .filter(tx => tx.cardId === id || tx.creditCardId === id);
+          const linkedText = linkedTxs.length > 0
+            ? ` Os ${linkedTxs.length} lançamento(s) ligados a ele também serão apagados.`
+            : '';
+          confirmAction(
+            'Excluir conta/cartão?',
+            `“${card.name}” será removido da carteira.${linkedText} `
+              + 'Isso vale neste aparelho e na sincronização.',
+            'Excluir',
+            () => {
+              // Desfaz o efeito em outras contas (ex.: pagamento de fatura
+              // feito de uma conta de débito para este cartão).
+              linkedTxs.forEach(tx => {
+                if (tx.cardId !== id) applyTxBalanceEffect(tx, true);
+              });
+              appState.transactions = appState.transactions
+                .filter(tx => tx.cardId !== id && tx.creditCardId !== id);
+              appState.cards = appState.cards.filter(c => c.id !== id);
+              saveAppState();
+              renderAll();
+              notify('Conta/cartão removido. Toque em + Adicionar para colocar o seu.');
+            }
+          );
+          break;
+        }
+
+        case 'clear-all-data':
+          clearAllData();
+          break;
+
+        case 'sync-now':
+          if (window.AndroidBridge?.syncNow) {
+            window.AndroidBridge.syncNow();
+            notify('Sincronizando…');
+          } else {
+            notify('Sincronização disponível no app Android.');
+          }
+          break;
+
+        case 'check-update':
+          if (window.AndroidBridge?.checkUpdate) {
+            try { window.AndroidBridge.checkUpdate(); } catch (e) { notify('Não deu para verificar agora.'); }
+          } else {
+            notify('Você está na versão web: ela já atualiza sozinha ao reabrir. ✅');
+          }
+          break;
+
+        case 'open-pay-invoice': {
+          const card = appState.cards.find(c => c.id === id);
+          if (!card) return;
+          if (!appState.cards.some(c => c.type !== 'Cartão Crédito')) {
+            notify('Adicione uma conta de débito para pagar a fatura.');
+            return;
+          }
+          currentInvoiceCard = card;
+          document.getElementById('payInvoiceCardId').value = card.id;
+          document.getElementById('payInvoiceSubtitle').textContent = `${card.name} — Fatura: ${formatCurrency(card.invoice)}`;
+          document.getElementById('payInvoiceAmountField').value = eurToLocal(card.invoice).toFixed(2).replace('.', ',');
+          openModal('payInvoiceModal');
+          break;
+        }
+
+        case 'set-invoice-pct':
+          if (currentInvoiceCard) {
+            const mult = parseFloat(val) || 1;
+            document.getElementById('payInvoiceAmountField').value = eurToLocal(currentInvoiceCard.invoice * mult).toFixed(2).replace('.', ',');
+          }
+          break;
+
+        case 'open-edit-budget': {
+          const curEur = appState.budgets[val] || 0;
+          document.getElementById('editBudgetHeading').textContent = `Limite: ${val}`;
+          document.getElementById('editBudgetCatField').value = val;
+          document.getElementById('editBudgetLimitField').value = eurToLocal(curEur).toFixed(2).replace('.', ',');
+          openModal('editBudgetModal');
+          break;
+        }
+
+        case 'open-new-goal':
+          openGoalEditor(null);
+          break;
+
+        case 'open-edit-goal': {
+          const g = appState.goals.find(item => item.id === id);
+          if (g) openGoalEditor(g);
+          break;
+        }
+
+        case 'pick-goal-chip': {
+          document.getElementById('goalIconField').value = val;
+          const titleField = document.getElementById('goalTitleField');
+          const lbl = btn.dataset.label || '';
+          if (titleField && (!titleField.value.trim() || GOAL_CATEGORIES.some(c => c.label === titleField.value.trim()))) {
+            titleField.value = lbl;
+          }
+          renderGoalChips(val);
+          break;
+        }
+
+        case 'delete-goal': {
+          const gId = document.getElementById('goalIdField').value;
+          const goal = appState.goals.find(g => g.id === gId);
+          if (!goal) return;
+          confirmAction(
+            'Excluir meta?',
+            `A meta “${goal.title}” será removida. O saldo das contas não será alterado.`,
+            'Excluir',
+            () => {
+              appState.goals = appState.goals.filter(g => g.id !== gId);
+              saveAppState();
+              closeModal('goalModal');
+              renderAll();
+              notify('Meta excluída.');
+            }
+          );
+          break;
+        }
+
+        case 'open-deposit-goal': {
+          const g = appState.goals.find(item => item.id === id);
+          if (!g) return;
+          if (!appState.cards.some(c => c.type !== 'Cartão Crédito')) {
+            notify('Adicione uma conta de débito para depositar na meta.');
+            return;
+          }
+          document.getElementById('depositGoalIdField').value = g.id;
+          document.getElementById('depositGoalSubtitle').textContent = g.title;
+          openModal('depositGoalModal');
+          break;
+        }
+
+        case 'fetch-live-rates':
+          fetchLiveRates(false);
+          break;
+
+        case 'save-rates': {
+          const rBrl = parseMoneyInput(document.getElementById('inputRateBrl').value);
+          const rAud = parseMoneyInput(document.getElementById('inputRateAud').value);
+          if (rBrl > 0) appState.rates.BRL = rBrl;
+          if (rAud > 0) appState.rates.AUD = rAud;
+          appState.rateUpdated = 'Manual';
+          saveAppState();
+          renderAll();
+          notify('Cotações salvas!');
+          break;
+        }
+
+        case 'copy-shortcut-url': {
+          const link = window.AndroidBridge?.isAndroidApp
+            ? 'henriquefinancas://quick?amount=25,50&cat=Alimenta%C3%A7%C3%A3o'
+            : `${window.location.origin}${window.location.pathname}?quick=1&amount=25,50&cat=${encodeURIComponent('Alimentação')}`;
+          copyText(link, 'Link da Compra Rápida copiado!');
+          break;
+        }
+
+        case 'download-backup':
+          downloadBackup();
+          break;
+
+        case 'import-backup-file':
+          document.getElementById('backupFileInput').click();
+          break;
+
+        case 'copy-backup':
+          copyText(JSON.stringify(appState, null, 2), 'Backup JSON copiado!');
+          break;
+
+        case 'apply-backup': {
+          try {
+            const raw = document.getElementById('restoreJsonTextarea').value.trim();
+            importBackupObject(JSON.parse(raw));
+          } catch (err) {
+            notify('JSON inválido. Verifique o texto colado.');
+          }
+          break;
+        }
+
+        case 'reset-defaults':
+          confirmAction(
+            'Restaurar dados iniciais?',
+            'Todas as contas, transações, orçamentos e metas atuais serão substituídos pelos dados de exemplo.',
+            'Restaurar',
+            () => {
+              try { localStorage.removeItem(STORAGE_KEY); } catch (err) {}
+              appState = normalizeState(null);
+              saveAppState();
+              renderAll();
+              notify('Dados iniciais restaurados.');
+            }
+          );
+          break;
+      }
+    });
+
+    // Submissão de Formulários
+    document.getElementById('cardTypeField').addEventListener('change', updateCardTypeFields);
+
+        document.getElementById('toggleAutoQuick').addEventListener('change', (e) => {
+      appState.autoOpenQuick = e.target.checked;
+      saveAppState();
+      notify(appState.autoOpenQuick ? 'Compra Rápida ao abrir ativada' : 'Início padrão ativado');
+    });
+
+    document.getElementById('formNewTx').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const txId = document.getElementById('txIdField').value;
+      const type = document.getElementById('txTypeField').value;
+      const amtEur = localToEur(parseMoneyInput(document.getElementById('txAmountField').value));
+      const title = document.getElementById('txTitleField').value.trim();
+      const category = document.getElementById('txCategoryField').value;
+      const cardId = document.getElementById('txCardField').value;
+      if (!Number.isFinite(amtEur) || amtEur <= 0) {
+        notify('Digite um valor válido maior que zero.');
+        return;
+      }
+      if (!title) {
+        notify('Digite uma descrição.');
+        return;
+      }
+      if (!appState.cards.some(card => card.id === cardId)) {
+        notify('Selecione uma conta válida.');
+        return;
+      }
+
+      if (txId) {
+        const existing = appState.transactions.find(tx => tx.id === txId);
+        if (!existing) {
+          notify('Transação não encontrada.');
+          return;
+        }
+        applyTxBalanceEffect(existing, true);
+        Object.assign(existing, { type, title, amount: amtEur, cardId, category });
+        applyTxBalanceEffect(existing, false);
+        notify('Transação atualizada!');
+      } else {
+        const tx = {
+          id: uid('t'),
+          type,
+          title,
+          amount: amtEur,
+          cardId,
+          category,
+          date: todayLocal()
+        };
+        applyTxBalanceEffect(tx, false);
+        appState.transactions.unshift(tx);
+        notify('Transação salva!');
+      }
+
+      saveAppState();
+      closeModal('txModal');
+      renderAll();
+    });
+
+        document.getElementById('formAddCard').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const cardId = document.getElementById('cardIdField').value;
+      const type = document.getElementById('cardTypeField').value;
+      const isCredit = type === 'Cartão Crédito';
+      const name = document.getElementById('cardNameField').value.trim();
+      const digits = document.getElementById('cardDigitsField').value.replace(/\D/g, '');
+      const balance = localToEur(parseMoneyInput(document.getElementById('cardBalanceField').value || 0));
+      const limit = localToEur(parseMoneyInput(document.getElementById('cardLimitField').value || 0));
+      const invoice = localToEur(parseMoneyInput(document.getElementById('cardInvoiceField').value || 0));
+
+      if (!name) {
+        notify('Digite o nome da conta ou cartão.');
+        return;
+      }
+      if (digits.length !== 4) {
+        notify('Digite exatamente os 4 últimos dígitos.');
+        return;
+      }
+      if ([balance, limit, invoice].some(value => !Number.isFinite(value))) {
+        notify('Confira os valores digitados.');
+        return;
+      }
+      if (isCredit && (limit < 0 || invoice < 0)) {
+        notify('Limite e fatura não podem ser negativos.');
+        return;
+      }
+
+      const data = {
+        name,
+        type,
+        digits,
+        balance: isCredit ? 0 : balance,
+        limit: isCredit ? limit : 0,
+        invoice: isCredit ? invoice : 0
+      };
+
+      if (cardId) {
+        const existing = appState.cards.find(card => card.id === cardId);
+        if (!existing) {
+          notify('Conta/cartão não encontrado.');
+          return;
+        }
+        Object.assign(existing, data);
+        notify('Conta/cartão atualizado!');
+      } else {
+        appState.cards.push({ id: uid('c'), ...data });
+        notify('Adicionado à carteira!');
+      }
+
+      saveAppState();
+      closeModal('addCardModal');
+      renderAll();
+    });
+
+        document.getElementById('formPayInvoice').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const cardId = document.getElementById('payInvoiceCardId').value;
+      const sourceId = document.getElementById('payInvoiceSourceField').value;
+      const payEur = localToEur(parseMoneyInput(document.getElementById('payInvoiceAmountField').value));
+      const creditCard = appState.cards.find(c => c.id === cardId);
+      const sourceAcc = appState.cards.find(c => c.id === sourceId && c.type !== 'Cartão Crédito');
+
+      if (!creditCard || !sourceAcc || !Number.isFinite(payEur) || payEur <= 0) {
+        notify('Confira o valor e a conta de origem.');
+        return;
+      }
+      if (payEur > Number(creditCard.invoice || 0) + 0.000001) {
+        notify('O pagamento não pode ser maior que a fatura atual.');
+        return;
+      }
+
+      const tx = {
+        id: uid('t'),
+        type: 'payment',
+        title: `Pagamento fatura ${creditCard.name}`,
+        amount: payEur,
+        cardId: sourceId,
+        creditCardId: cardId,
+        category: 'Contas',
+        date: todayLocal()
+      };
+      applyTxBalanceEffect(tx, false);
+      appState.transactions.unshift(tx);
+      saveAppState();
+      closeModal('payInvoiceModal');
+      renderAll();
+      notify('Fatura paga!');
+    });
+
+        document.getElementById('formEditBudget').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const cat = document.getElementById('editBudgetCatField').value;
+      const valEur = Math.max(0, localToEur(parseMoneyInput(document.getElementById('editBudgetLimitField').value || 0)));
+      if (cat) {
+        appState.budgets[cat] = valEur;
+        saveAppState();
+        closeModal('editBudgetModal');
+        renderAll();
+        notify(`Limite de ${cat} salvo!`);
+      }
+    });
+
+    document.getElementById('formGoal').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const gId = document.getElementById('goalIdField').value;
+      const icon = document.getElementById('goalIconField').value || '✈️';
+      const title = document.getElementById('goalTitleField').value.trim();
+      const target = Math.max(0.01, localToEur(parseMoneyInput(document.getElementById('goalTargetField').value)));
+      const saved = Math.max(0, localToEur(parseMoneyInput(document.getElementById('goalSavedField').value || 0)));
+
+      if (gId) {
+        const g = appState.goals.find(item => item.id === gId);
+        if (g) {
+          g.icon = icon;
+          g.title = title;
+          g.target = target;
+          g.saved = saved;
+        }
+        notify('Meta atualizada!');
+      } else {
+        appState.goals.push({
+          id: uid('g'),
+          icon,
+          title,
+          target,
+          saved
+        });
+        notify('Meta criada!');
+      }
+
+      saveAppState();
+      closeModal('goalModal');
+      renderAll();
+    });
+
+    document.getElementById('formDepositGoal').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const gId = document.getElementById('depositGoalIdField').value;
+      const srcId = document.getElementById('depositSourceField').value;
+      const amtEur = localToEur(parseMoneyInput(document.getElementById('depositAmountField').value));
+      const goal = appState.goals.find(item => item.id === gId);
+      const acc = appState.cards.find(c => c.id === srcId && c.type !== 'Cartão Crédito');
+
+      if (!goal || !acc || !Number.isFinite(amtEur) || amtEur <= 0) {
+        notify('Confira o valor e a conta de origem.');
+        return;
+      }
+
+      const tx = {
+        id: uid('t'),
+        type: 'goal',
+        title: `Aporte: ${goal.title}`,
+        amount: amtEur,
+        cardId: srcId,
+        goalId: gId,
+        category: 'Outros',
+        date: todayLocal()
+      };
+      applyTxBalanceEffect(tx, false);
+      appState.transactions.unshift(tx);
+      saveAppState();
+      e.target.reset();
+      closeModal('depositGoalModal');
+      renderAll();
+      notify('Aporte confirmado!');
+    });
+
+    // Fechar modal tocando fora ou com Esc (o botão Voltar do Android usa handleAndroidBack)
+    document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+      backdrop.addEventListener('click', (event) => {
+        if (event.target === backdrop) {
+          closeModal(backdrop.id);
+          if (backdrop.id === 'confirmModal') pendingConfirm = null;
+        }
+      });
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') handleAndroidBack();
+    });
+
+    // Importar backup de arquivo
+    document.getElementById('backupFileInput').addEventListener('change', async (event) => {
+      const file = event.target.files?.[0];
+      event.target.value = '';
+      if (!file) return;
+      try {
+        importBackupObject(JSON.parse(await file.text()));
+      } catch (err) {
+        notify('Arquivo JSON inválido.');
+      }
+    });
+
+    // Instalação PWA no Chrome Android
+    window.addEventListener('beforeinstallprompt', (event) => {
+      event.preventDefault();
+      deferredInstallPrompt = event;
+    });
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      notify('Henrique Finanças instalado!');
+    });
+    window.addEventListener('offline', () => notify('Sem internet agora. Suas alterações ficam guardadas e sincronizam ao voltar a conexão.'));
+    window.addEventListener('online', () => { notify('Conexão restabelecida. Sincronizando…'); if (window.AndroidBridge?.syncNow) { try { window.AndroidBridge.syncNow(); } catch (e) {} } if (window.hfSyncNow) window.hfSyncNow(); });
+    if ('serviceWorker' in navigator && /^https?:$/.test(window.location.protocol)) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('service-worker.js').catch(() => {});
+      });
+    }
+
+        // Renderização inicial
+    renderAll();
+    fetchLiveRates(true);
+
+    // Atalho Android/PWA: ?quick=1&amount=25,50&cat=Alimentação
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('quick') === '1' || appState.autoOpenQuick) {
+        handleDeepLink(params.get('amount'), params.get('cat'));
+      }
+    } catch (err) {}
+  </script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "versao": "1.2",
+  "versionCode": 3,
+  "apk": "https://jhenriqueit.github.io/henrique-financas/Henrique-Financas.apk",
+  "notas": "Rolagem corrigida, recuperação por e-mail abrindo na página online, sincronização em tempo real e atualização por cima sem excluir."
+}
