@@ -1,6 +1,6 @@
 {
-  "versao": "2.1",
-  "versionCode": 14,
+  "versao": "2.2",
+  "versionCode": 15,
   "apk": "https://jhenriqueit.github.io/henrique-financas/Henrique-Financas.apk",
-  "notas": "Biometria automática: ao tocar Sair ou abrir o app com sessão guardada, a digital/facial é pedida sozinha, sem clicar no botão. Instala por cima da v2.0 mantendo dados e login."
+  "notas": "Correção da biometria: a digital/facial não é mais pedida sozinha ao sair ou abrir o app — só quando você tocar no botão Entrar com digital / facial. Instala por cima da v2.0/v2.1 mantendo conta e dados."
 }
