@@ -6,8 +6,8 @@
    vem das regras RLS (cada usuário só enxerga a própria linha). */
 (function () {
   'use strict';
-  var SUPABASE_URL = 'https://hrfiaupnzyzglpbcyfym.supabase.co';
-  var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhyZmlhdXBuenl6Z2xwYmN5ZnltIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyNjE3MTUsImV4cCI6MjExMjgzNzcxNX0.f2bRTHyEsr0c571pD9insg0lW7ddrEXwAMf6NbaRhic';
+  var SUPABASE_URL = 'https://tdbkmadquarcidxxqujl.supabase.co';
+  var SUPABASE_ANON_KEY = 'sb_publishable_Zo4mZwvcxfXZSzPvvoNjgQ_EOxLktSe';
   var TABLE = 'henrique_financas_estado';
   var SESSION_KEY = 'hf_web_session_v1';
   var DEVICE_KEY = 'hf_web_device_v1';

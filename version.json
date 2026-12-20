@@ -1,6 +1,6 @@
 {
-  "versao": "1.4",
-  "versionCode": 5,
+  "versao": "2.0",
+  "versionCode": 13,
   "apk": "https://jhenriqueit.github.io/henrique-financas/Henrique-Financas.apk",
-  "notas": "Correção da digital: o botão principal agora é Bloquear — mantém sua conta online guardada e volta com a digital. Sair da conta ficou em Ajustes. Instala por cima sem excluir."
+  "notas": "Versão de produção: assinatura de produção e servidor separado só do app, com isolamento entre usuários testado. ATENÇÃO: não instala por cima das versões de teste (v1.x) — exporte o Backup JSON na versão atual, desinstale a de teste, instale a v2.0, crie a conta no novo servidor e restaure o backup."
 }
