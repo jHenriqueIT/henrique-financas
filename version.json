@@ -1,6 +1,6 @@
 {
-  "versao": "2.0",
-  "versionCode": 13,
+  "versao": "2.1",
+  "versionCode": 14,
   "apk": "https://jhenriqueit.github.io/henrique-financas/Henrique-Financas.apk",
-  "notas": "Versão de produção: assinatura de produção e servidor separado só do app, com isolamento entre usuários testado. ATENÇÃO: não instala por cima das versões de teste (v1.x) — exporte o Backup JSON na versão atual, desinstale a de teste, instale a v2.0, crie a conta no novo servidor e restaure o backup."
+  "notas": "Biometria automática: ao tocar Sair ou abrir o app com sessão guardada, a digital/facial é pedida sozinha, sem clicar no botão. Instala por cima da v2.0 mantendo dados e login."
 }
